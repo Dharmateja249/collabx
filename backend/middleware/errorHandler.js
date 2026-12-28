@@ -25,6 +25,9 @@ const errorHandler = (err, req, res, next) => {
       .join(', ');
   }
 
+  if (['MongoServerSelectionError','MongooseServerSelectionError','MongoNetworkError','MongoNetworkTimeoutError','MongoNotConnectedError','MongoTopologyClosedError'].includes(err.name) || (err.name==='MongooseError'&&/bufferCommands|initial connection/i.test(err.message))) {
+    return res.status(503).json({message:'Database temporarily unavailable',stack:null});
+  }
   if (statusCode >= 500 && process.env.NODE_ENV === 'production') {
     console.error(err);
     message = 'Internal server error';

@@ -3,6 +3,7 @@ const {spawn}=require('node:child_process');
 const {randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
 const fs=require('node:fs');
+const net=require('node:net');
 const mongoose=require('mongoose');
 const jwt=require('jsonwebtoken');
 const {io}=require('../../frontend/node_modules/socket.io-client');
@@ -23,7 +24,7 @@ async function request(path,{method='GET',token,body,raw,headers={}}={}){
 }
 async function check(path,opts,status=200){const r=await request(path,opts);assert.ok((Array.isArray(status)?status:[status]).includes(r.status),path+' '+r.status+' '+JSON.stringify(r.data).slice(0,500));return r.data}
 async function scenario(name,fn){const start=performance.now();try{await fn();report.scenarios.push({name,result:'pass',ms:Math.round(performance.now()-start)});console.log('STRESS PASS '+name)}catch(e){report.scenarios.push({name,result:'fail',error:e.message});console.error('STRESS FAIL '+name,e.message)}}
-async function start(){server=spawn(process.execPath,['server.js'],{cwd:require('node:path').resolve(__dirname,'..'),env:{...process.env,PORT:'6051',SERVE_FRONTEND:'true',CLIENT_URL:base},stdio:['ignore','inherit','inherit']});for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)})).ok)return}catch{}if(server.exitCode!==null)throw Error('Server exited');await wait(200)}throw Error('Server startup timeout')}
+async function start(mongoUri=uri){server=spawn(process.execPath,['server.js'],{cwd:require('node:path').resolve(__dirname,'..'),env:{...process.env,MONGO_URI:mongoUri,PORT:'6051',SERVE_FRONTEND:'true',CLIENT_URL:base},stdio:['ignore','inherit','inherit']});for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)})).ok)return}catch{}if(server.exitCode!==null)throw Error('Server exited');await wait(200)}throw Error('Server startup timeout')}
 async function stop(){if(server&&server.exitCode===null){const done=new Promise(r=>server.once('exit',r));server.kill('SIGTERM');await done}}
 async function connect(token){const s=io(base,{auth:{token},transports:['websocket'],reconnection:false,timeout:5000,forceNew:true});sockets.push(s);await new Promise((resolve,reject)=>{s.once('connect',resolve);s.once('connect_error',reject)});return s}
 function emit(s,event,payload){return new Promise((resolve,reject)=>s.timeout(10000).emit(event,payload,(err,result)=>err?reject(err):resolve(result)))}
@@ -151,6 +152,36 @@ async function main(){
   assert.equal((await check('/teams/'+chat.id+'/chat',auth(0))).length,200);
   await check('/auth/me',auth(19),401);
   assert.equal((await check('/teams/'+t.id,auth(0))).members.length,5);
+ });
+ await scenario('MongoDB connection interruption and automatic recovery',async()=>{
+  await stop();
+  let blocked=false;const connections=new Set();
+  const proxy=net.createServer(client=>{
+    if(blocked){client.destroy();return}
+    const upstream=net.connect(27017,'127.0.0.1');
+    connections.add(client);connections.add(upstream);
+    client.on('error',()=>upstream.destroy());upstream.on('error',()=>client.destroy());
+    client.on('close',()=>{connections.delete(client);upstream.destroy()});
+    upstream.on('close',()=>{connections.delete(upstream);client.destroy()});
+    client.pipe(upstream);upstream.pipe(client);
+  });
+  await new Promise((resolve,reject)=>{proxy.once('error',reject);proxy.listen(27018,'127.0.0.1',resolve)});
+  try{
+   await start('mongodb://127.0.0.1:27018/collabx_extreme_ci?directConnection=true');
+   blocked=true;connections.forEach(s=>s.destroy());
+   let unhealthy=false;
+   for(let i=0;i<50;i++){const health=await fetch(base+'/api/health',{signal:AbortSignal.timeout(2000)});if(health.status===503){unhealthy=true;break}await wait(200)}
+   assert.ok(unhealthy,'Health endpoint did not become unavailable');
+   const down=await fetch(base+'/api/auth/me',{headers:{Authorization:'Bearer '+users[0].token},signal:AbortSignal.timeout(10000)});
+   assert.equal(down.status,503);assert.ok(!(await down.json()).stack);
+   blocked=false;
+   let recovered=false;
+   for(let i=0;i<80;i++){const health=await fetch(base+'/api/health',{signal:AbortSignal.timeout(2000)});if(health.ok){recovered=true;break}await wait(250)}
+   assert.ok(recovered,'MongoDB connection did not recover');
+   assert.equal((await check(taskPath,auth(0))).length,101);
+   assert.equal((await check('/teams/'+chat.id+'/chat',auth(0))).length,200);
+   await check('/auth/me',auth(19),401);
+  }finally{await stop();connections.forEach(s=>s.destroy());await new Promise(r=>proxy.close(r))}
  });
 }
 main().catch(e=>{report.fatal=e.message;console.error(e)}).finally(async()=>{sockets.forEach(s=>s.disconnect());await stop();await mongoose.disconnect();fs.mkdirSync('../stress-artifacts',{recursive:true});fs.writeFileSync('../stress-artifacts/extreme.json',JSON.stringify(report,null,2));console.log('STRESS REPORT '+JSON.stringify(report));if(report.fatal||report.scenarios.some(s=>s.result==='fail'))process.exitCode=1});
