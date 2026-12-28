@@ -1,0 +1,30 @@
+const paths={
+ dashboard:'M3 3h7v7H3z M14 3h7v4h-7z M14 11h7v10h-7z M3 14h7v7H3z',
+ calendar:'M3 5h18v16H3z M16 3v4 M8 3v4 M3 10h18',
+ users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+ mail:'M3 5h18v14H3z M3 6l9 7 9-7',
+ search:'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16 M17 17l4 4',
+ spark:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z',
+ target:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10 M12 12h.01',
+ board:'M3 4h18v16H3z M9 4v16 M15 4v16 M5 8h2 M11 8h2 M17 8h2',
+ check:'M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+ cube:'M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10',
+ bulb:'M9 18h6 M10 22h4 M8 15a7 7 0 1 1 8 0l-1 3H9z',
+ profile:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+ trophy:'M8 21h8 M12 17v4 M7 4h10v7a5 5 0 0 1-10 0z M7 6H3v2a4 4 0 0 0 4 4 M17 6h4v2a4 4 0 0 1-4 4',
+ moon:'M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3z',
+ sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
+ menu:'M3 6h18 M3 12h18 M3 18h18',
+ close:'M6 6l12 12 M18 6L6 18',
+ arrow:'M4 12h16 M14 6l6 6-6 6',
+ chevron:'M9 6l6 6-6 6',
+ logout:'M10 17l5-5-5-5 M15 12H3 M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4',
+ plus:'M12 5v14 M5 12h14',
+ bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
+ clock:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M12 6v6l4 2',
+ eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+ lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
+ refresh:'M20 7v5h-5 M4 17v-5h5 M5 8a8 8 0 0 1 14-1 M19 16a8 8 0 0 1-14 1'
+};
+export default function Icon({name,size=20,...props}){return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name]||paths.spark}/></svg>}
+export function Brand({subtitle=false}){return <span className="cx-brand"><span className="cx-brand-mark"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M6 8l10 7 10-7v7l-10 7-10-7z" fill="currentColor"/><path d="M6 18l10 7 10-7v5l-10 7-10-7z" fill="currentColor" opacity=".48"/><circle cx="16" cy="6" r="3" fill="currentColor"/></svg></span><span><strong>collab<span>x</span></strong>{subtitle&&<small>BUILD TOGETHER</small>}</span></span>}
