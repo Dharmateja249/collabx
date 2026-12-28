@@ -34,7 +34,7 @@ async function main(){
  await mongoose.connect(uri);await mongoose.connection.dropDatabase();await Promise.all([User.init(),Team.init(),Session.init()]);
  const ids=Array.from({length:530},()=>new mongoose.Types.ObjectId());
  await User.collection.insertMany(ids.map((id,i)=>({_id:id,name:'Stress User '+i,email:'stress-'+i+'@collabx.dev',password:'not-a-real-login-password',skills:i===0?['React']:['Skill'+(i%30),'Python'],interests:['AI'],availability:i===529?'busy':'available',teams:[],hackathonsParticipated:[]})));
- const users=ids.slice(0,50).map(id=>{const jti=randomUUID();return {id:String(id),jti,token:jwt.sign({id:String(id)},secret,{algorithm:'HS256',expiresIn:'1h',jwtid:jti})}});
+ const users=ids.slice(0,120).map(id=>{const jti=randomUUID();return {id:String(id),jti,token:jwt.sign({id:String(id)},secret,{algorithm:'HS256',expiresIn:'1h',jwtid:jti})}});
  await Session.insertMany(users.map(u=>({_id:u.jti,user:u.id,expiresAt:new Date(Date.now()+3600000)})));
  const now=Date.now(), dates={startDate:new Date(now+86400000),endDate:new Date(now+172800000)};
  const h=await Hackathon.create({title:'Stress Event',description:'Synthetic data only',createdBy:ids[0],participants:ids,teamSize:{min:1,max:5},...dates});
@@ -145,6 +145,20 @@ async function main(){
   const times=results.map(r=>r.ms),elapsed=(performance.now()-start)/1000;
   const metrics={requests:results.length,concurrency:50,elapsedSeconds:+elapsed.toFixed(2),requestsPerSecond:+(results.length/elapsed).toFixed(1),p50Ms:Math.round(percentile(times,.5)),p95Ms:Math.round(percentile(times,.95)),p99Ms:Math.round(percentile(times,.99)),maxMs:Math.round(Math.max(...times)),errors:0};
   report.load.push(metrics);console.log('STRESS METRICS '+JSON.stringify(metrics));assert.ok(metrics.p95Ms<5000,'p95 exceeded 5-second CI budget');
+ });
+ await scenario('Sustained 30-second mixed workload with 100 concurrent sessions',async()=>{
+  const workers=100,started=performance.now(),times=[],counts={};let completed=0;
+  await Promise.all(Array.from({length:workers},async(_,i)=>{
+   const user=i+20;
+   while(performance.now()-started<30000){
+    const n=completed++;const paths=['/auth/me','/teams','/hackathons','/users?skill=Python','/health','/users/matchmaking?hackathonId='+h.id+'&skills=Python,Skill1,Skill2'];
+    const path=paths[n%paths.length];
+    const response=await request(path,auth(user));assert.equal(response.status,200);times.push(response.ms);counts[path.split('?')[0]]=(counts[path.split('?')[0]]||0)+1;
+   }
+  }));
+  const seconds=(performance.now()-started)/1000;
+  const metrics={requests:times.length,concurrency:workers,elapsedSeconds:+seconds.toFixed(2),requestsPerSecond:+(times.length/seconds).toFixed(1),p50Ms:Math.round(percentile(times,.5)),p95Ms:Math.round(percentile(times,.95)),p99Ms:Math.round(percentile(times,.99)),maxMs:Math.round(Math.max(...times)),errors:0,endpoints:counts};
+  report.load.push(metrics);console.log('STRESS SOAK '+JSON.stringify(metrics));assert.ok(times.length>=100);assert.ok(metrics.p95Ms<5000,'Sustained workload exceeded latency budget');
  });
  await scenario('Application restart preserves data and revoked sessions',async()=>{
   sockets.forEach(s=>s.disconnect());await stop();await start();

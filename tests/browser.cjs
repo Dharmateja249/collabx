@@ -1,4 +1,6 @@
-const {chromium}=require('playwright');
+const playwright=require('playwright');
+const engine=process.env.BROWSER_ENGINE||'chromium';
+const artifacts='browser-artifacts/'+engine;
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const origin='http://localhost:6050';
@@ -8,15 +10,15 @@ async function api(path,method='GET',body,token,expected=200){
  const data=await r.json();assert.equal(r.status,expected,method+' '+path+' '+JSON.stringify(data));return data;
 }
 (async()=>{
- fs.mkdirSync('browser-artifacts',{recursive:true});
- const browser=await chromium.launch({headless:true});
+ fs.mkdirSync(artifacts,{recursive:true});
+ const browser=await playwright[engine].launch({headless:true});
  const desktop=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
- const mobile=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',isMobile:true,hasTouch:true});
+ const mobile=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',isMobile:engine!=='firefox',hasTouch:true});
  const page=await desktop.newPage(), peer=await mobile.newPage();
  const errors=[];for(const p of [page,peer])p.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(origin+'/tasks');await page.waitForURL('**/login');
-  await page.getByRole('heading',{name:'Welcome back.'}).waitFor();await page.screenshot({path:'browser-artifacts/login-desktop.png',animations:'disabled'});
+  await page.getByRole('heading',{name:'Welcome back.'}).waitFor();await page.screenshot({path:artifacts+'/login-desktop.png',animations:'disabled'});
   await page.getByRole('link',{name:'Create account'}).click();
   await page.getByLabel('Full Name').fill('Browser Leader');
   await page.getByLabel('Email').fill('browser-leader@collabx.dev');
@@ -68,24 +70,24 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByText(literal,{exact:true}).waitFor();
   assert.equal(await page.locator('[data-stress-marker]').count(),0);
   const snapshots=await Promise.all([320,768,1920].map(async width=>{
-   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',isMobile:width<500,hasTouch:width<800});
+   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',isMobile:engine!=='firefox'&&width<500,hasTouch:width<800});
    try{await context.addInitScript(value=>localStorage.setItem('collabx_token',value),token);
     const tab=await context.newPage();tab.on('pageerror',e=>errors.push(e.message));await tab.goto(origin+'/workspace');
     await tab.getByRole('heading',{name:'Project Workspace'}).waitFor();await tab.getByText(draft,{exact:true}).waitFor();
     const sizes=await tab.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
     assert.ok(sizes.document<=sizes.viewport+1,'Document overflow at '+width+'px');
-    await tab.screenshot({path:'browser-artifacts/stress-'+width+'.png',animations:'disabled'});return width;
+    await tab.screenshot({path:artifacts+'/stress-'+width+'.png',animations:'disabled'});return width;
    }finally{await context.close()}
   }));
-  console.log('EXTREME BROWSER PASS session restoration, interrupted task writes, literal markup, widths '+snapshots.join(','));
+  console.log(engine+' EXTREME BROWSER PASS session restoration, interrupted task writes, literal markup, widths '+snapshots.join(','));
   await page.getByRole('button',{name:'List',exact:true}).click();await page.getByRole('table').waitFor();
   await page.getByRole('textbox',{name:'Search tasks'}).fill('does not exist');await page.getByText('No matching tasks').waitFor();await page.getByRole('button',{name:'Clear task search'}).click();
   await page.getByRole('button',{name:'Board',exact:true}).click();await page.getByText('Shared browser task',{exact:true}).waitFor();
-  await page.screenshot({path:'browser-artifacts/tasks-desktop.png',animations:'disabled'});
+  await page.screenshot({path:artifacts+'/tasks-desktop.png',animations:'disabled'});
   await page.goto(origin+'/workspace');await page.getByText('Shared browser task',{exact:true}).waitFor();
-  await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/dashboard-desktop.png',animations:'disabled',fullPage:true});
+  await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:artifacts+'/dashboard-desktop.png',animations:'disabled',fullPage:true});
   await page.keyboard.press('Control+k');await page.getByRole('dialog',{name:'Quick navigation'}).waitFor();await page.getByRole('textbox',{name:'Search pages and tools'}).fill('portfolio');await page.keyboard.press('Enter');await page.waitForURL('**/portfolio');
-  await page.getByRole('button',{name:'Toggle color theme'}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/dashboard-light.png',animations:'disabled'});await page.getByRole('button',{name:'Toggle color theme'}).click();
+  await page.getByRole('button',{name:'Toggle color theme'}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:artifacts+'/dashboard-light.png',animations:'disabled'});await page.getByRole('button',{name:'Toggle color theme'}).click();
   const b=await api('/auth/register','POST',{name:'Browser Peer',email:'browser-peer@collabx.dev',password},null,201);
   await api('/hackathons/'+h._id+'/join','POST',{},b.token);
   await api('/users/profile','PUT',{skills:['Python']},b.token);
@@ -99,7 +101,7 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByRole('button',{name:'Invite to team',exact:true}).click();
   await page.getByText(/Invitation sent/).waitFor();
   await peer.goto(origin+'/login');await peer.getByLabel('Email').fill(b.email);await peer.getByLabel('Password',{exact:true}).fill(password);
-  await peer.getByRole('button',{name:/Sign In/}).click();await peer.waitForURL('**/dashboard');await peer.getByText('Active memberships',{exact:true}).waitFor();await peer.screenshot({path:'browser-artifacts/dashboard-mobile.png',animations:'disabled'});
+  await peer.getByRole('button',{name:/Sign In/}).click();await peer.waitForURL('**/dashboard');await peer.getByText('Active memberships',{exact:true}).waitFor();await peer.screenshot({path:artifacts+'/dashboard-mobile.png',animations:'disabled'});
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
   await peer.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Invitations',exact:true}).click();
   await peer.getByRole('heading',{name:'Invitations'}).waitFor();
@@ -108,13 +110,13 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.goto(origin+'/invitations');await peer.getByRole('button',{name:'Accept',exact:true}).click();
   await peer.getByText(/No pending invitations/).waitFor();
   await peer.goto(origin+'/workspace');await peer.getByText('Shared browser task',{exact:true}).waitFor();
-  await peer.screenshot({path:'browser-artifacts/workspace-mobile.png',animations:'disabled'});
+  await peer.screenshot({path:artifacts+'/workspace-mobile.png',animations:'disabled'});
   await page.goto(origin+'/teams/'+t._id);await peer.goto(origin+'/teams/'+t._id);
   await page.getByPlaceholder('Message your team...').waitFor();await peer.getByPlaceholder('Message your team...').waitFor();
   for(const p of [page,peer])await p.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Send'&&!b.disabled));
   await page.getByPlaceholder('Message your team...').fill('Verified live chat');
   await page.getByRole('button',{name:'Send',exact:true}).click();
-  await page.getByText('Verified live chat',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/team-chat-desktop.png',animations:'disabled'});
+  await page.getByText('Verified live chat',{exact:true}).waitFor();await page.screenshot({path:artifacts+'/team-chat-desktop.png',animations:'disabled'});
   await peer.getByText('Verified live chat',{exact:true}).waitFor();
   await peer.reload();await peer.getByText('Verified live chat',{exact:true}).waitFor();
   await page.goto(origin+'/showcase');
@@ -137,10 +139,10 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.getByRole('button',{name:/Sign out/}).click();await peer.waitForURL('**/login');
   await peer.goto(origin+'/dashboard');await peer.waitForURL('**/login');
   assert.deepEqual(errors,[]);
-  console.log('Browser E2E passed: protected routes, registration, profile editing, hackathon and team creation, login, task persistence, responsive navigation, invitations, nonmember team view, two-user chat, matchmaking and invitations, portfolio project publishing/deletion, seven navigation links and legacy redirects, logout.');
+  console.log(engine+' Browser E2E passed: protected routes, registration, profile editing, hackathon and team creation, login, task persistence, responsive navigation, invitations, nonmember team view, two-user chat, matchmaking and invitations, portfolio project publishing/deletion, seven navigation links and legacy redirects, logout.');
  }catch(e){
-  await page.screenshot({path:'browser-artifacts/failure-desktop.png'}).catch(()=>{});
-  await peer.screenshot({path:'browser-artifacts/failure-mobile.png'}).catch(()=>{});
+  await page.screenshot({path:artifacts+'/failure-desktop.png'}).catch(()=>{});
+  await peer.screenshot({path:artifacts+'/failure-mobile.png'}).catch(()=>{});
   throw e;
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

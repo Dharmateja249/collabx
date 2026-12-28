@@ -63,7 +63,7 @@ jobs:
       - name: Install browser test runner
         run: |
           npm install --prefix "$RUNNER_TEMP/collabx-browser" --no-save playwright@1.56.1
-          "$RUNNER_TEMP/collabx-browser/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/collabx-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
       - name: Browser end-to-end tests
         env:
           MONGO_URI: mongodb://127.0.0.1:27017/collabx_browser_ci
@@ -78,8 +78,38 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true; cat browser-server.log' EXIT
           curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
           NODE_PATH="$RUNNER_TEMP/collabx-browser/node_modules" node tests/browser.cjs
+      - name: Cross-browser end-to-end tests
+        env:
+          JWT_SECRET: ci-only-secret-not-for-production
+          PORT: '6050'
+          NODE_ENV: production
+          SERVE_FRONTEND: 'true'
+          CLIENT_URL: http://localhost:6050
+        run: |
+          for engine in firefox webkit; do
+            export MONGO_URI="mongodb://127.0.0.1:27017/collabx_browser_ci_$engine"
+            (cd backend && exec node server.js) > "browser-$engine.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true; cat "browser-$engine.log"' EXIT
+            curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
+            BROWSER_ENGINE="$engine" NODE_PATH="$RUNNER_TEMP/collabx-browser/node_modules" node tests/browser.cjs
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            cat "browser-$engine.log"
+            trap - EXIT
+          done
       - name: Container build smoke test
         run: docker build -t collabx-ci .
+      - name: Production container runtime verification
+        run: |
+          cid=$(docker run --rm -d --network host -e PORT=6052 -e MONGO_URI=mongodb://127.0.0.1:27017/collabx_container_ci -e JWT_SECRET=ci-only-secret-not-for-production -e CLIENT_URL=http://localhost:6052 collabx-ci)
+          trap 'docker logs "$cid" || true; docker stop "$cid" || true' EXIT
+          curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6052/api/health
+          curl --fail -s http://localhost:6052/workspace | grep -q 'id="root"'
+          test "$(docker exec "$cid" id -u)" != 0
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:6052/api/auth/me)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:6052/api/unknown)" = 404
+          echo "Production container runtime passed: non-root, database health, SPA routing, authorization."
       - uses: actions/upload-artifact@v4
         if: always()
         with:
