@@ -58,7 +58,7 @@ const createTeam = async (req, res, next) => {
 const getTeams = async (req, res, next) => {
   try {
     const filter = req.query.hackathonId ? { hackathonId: req.query.hackathonId } : {};
-    const teams  = await Team.find(filter)
+    const teams  = await Team.find(filter).select('-chatMessages -joinRequests')
       .populate('leader',      'name email')
       .populate('members',     'name email skills availability')
       .populate('hackathonId', 'title startDate endDate');
@@ -80,7 +80,10 @@ const getTeamById = async (req, res, next) => {
       .populate('joinRequests.user', 'name email skills');
 
     if (!team) return res.status(404).json({ message: 'Team not found' });
-    res.json(team);
+    const result = team.toObject();
+    delete result.chatMessages;
+    if (String(team.leader._id) !== String(req.user._id)) result.joinRequests = result.joinRequests.filter(r => String(r.user?._id) === String(req.user._id));
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -98,6 +101,8 @@ const requestToJoin = async (req, res, next) => {
       return res.status(400).json({ message: 'This team is not accepting new members' });
     }
 
+    if (!await Hackathon.exists({_id:team.hackathonId,participants:req.user._id})) return res.status(403).json({message:'Join the hackathon first'});
+    if (await Team.exists({hackathonId:team.hackathonId,members:req.user._id})) return res.status(409).json({message:'Already on a team in this hackathon'});
     // Already a member?
     if (team.members.includes(req.user._id)) {
       return res.status(400).json({ message: 'You are already a member of this team' });
@@ -158,15 +163,19 @@ const handleJoinRequest = async (req, res, next) => {
     const request = team.joinRequests.id(req.params.requestId);
     if (!request) return res.status(404).json({ message: 'Request not found' });
 
+    if (request.status !== 'pending') return res.status(409).json({message:'Request already resolved'});
     if (action === 'accept') {
       // Check hackathon team size limit
       const hackathon = await Hackathon.findById(team.hackathonId);
-      if (hackathon && team.members.length >= hackathon.teamSize.max) {
+      if (!hackathon || !hackathon.participants.includes(request.user)) return res.status(409).json({message:'Requester must join the hackathon'});
+      if (await Team.exists({hackathonId:team.hackathonId,members:request.user})) return res.status(409).json({message:'Requester already belongs to a team'});
+      if (!team.isOpen) return res.status(409).json({message:'Team is closed'});
+      if (team.members.length >= hackathon.teamSize.max) {
         return res.status(400).json({ message: 'Team has reached the maximum member limit' });
       }
 
       request.status = 'accepted';
-      team.members.push(request.user);
+      team.members.addToSet(request.user);
 
       // Update user's teams list
       await User.findByIdAndUpdate(request.user, { $addToSet: { teams: team._id } });
