@@ -10,7 +10,10 @@ const userRoutes         = require('./routes/userRoutes');
 const hackathonRoutes    = require('./routes/hackathonRoutes');
 const teamRoutes         = require('./routes/teamRoutes');
 const { errorHandler }   = require('./middleware/errorHandler');
-const Team               = require('./models/Team');
+const Team = require('./models/Team');
+const User = require('./models/User');
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 
 // ── Connect to MongoDB ──────────────────────────────────────────────────────
 
@@ -45,50 +48,37 @@ app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Dat
 // ── Socket.io — Real-time Team Chat ─────────────────────────────────────────
 // Each team has its own socket room identified by teamId.
 // Messages are persisted to the Team.chatMessages array in MongoDB.
+io.use(async (socket, next) => {
+  try {
+    const decoded = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    const user = await User.findById(decoded.id).select('name');
+    if (!user) return next(new Error('Unauthorized'));
+    socket.data.user = user;
+    next();
+  } catch { next(new Error('Unauthorized')); }
+});
 io.on('connection', (socket) => {
-  console.log(`🔌 Socket connected: ${socket.id}`);
-
-  // User joins a team room
-  socket.on('join_team', (teamId) => {
-    socket.join(teamId);
-    console.log(`   → joined room: ${teamId}`);
-  });
-
-  // User sends a message
-  socket.on('send_message', async ({ teamId, senderId, senderName, message }) => {
+  const user = socket.data.user;
+  const membership = teamId => ({ _id: teamId, $or: [{ members: user._id }, { leader: user._id }] });
+  socket.join('user_' + user.id);
+  socket.on('join_team', async teamId => {
     try {
-      // Persist message to DB
-      const team = await Team.findById(teamId);
-      if (team) {
-        team.chatMessages.push({ sender: senderId, message });
-        await team.save();
-      }
-
-      // Broadcast to all room members
-      io.to(teamId).emit('receive_message', {
-        senderId,
-        senderName,
-        message,
-        sentAt: new Date(),
-      });
-    } catch (err) {
-      console.error('Socket message error:', err.message);
-    }
+      if (typeof teamId === 'string' && mongoose.isValidObjectId(teamId) && await Team.exists(membership(teamId))) socket.join(teamId);
+    } catch (err) { console.error('Room join failed', err.message); }
   });
-
-  // User leaves the room
-  socket.on('leave_team', (teamId) => {
-    socket.leave(teamId);
+  socket.on('send_message', async (payload, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    try {
+      const { teamId, message } = payload || {};
+      if (typeof teamId !== 'string' || !mongoose.isValidObjectId(teamId) || typeof message !== 'string' || !message.trim() || message.length > 4000) return reply({ error: 'Invalid message' });
+      const sentAt = new Date();
+      const result = await Team.updateOne(membership(teamId), { $push: { chatMessages: { sender: user._id, message: message.trim(), sentAt } } });
+      if (!result.matchedCount) return reply({ error: 'Forbidden' });
+      io.to(teamId).emit('receive_message', { teamId, senderId: user.id, senderName: user.name, message: message.trim(), sentAt });
+      reply({ ok: true });
+    } catch (err) { console.error('Message failed', err.message); reply({ error: 'Message failed' }); }
   });
-
-  // Join personal room for join request notifications
-  socket.on('join_user_room', (userId) => {
-    socket.join(`user_${userId}`);
-  });
-
-  socket.on('disconnect', () => {
-    console.log(`🔌 Socket disconnected: ${socket.id}`);
-  });
+  socket.on('leave_team', teamId => { if (typeof teamId === 'string' && mongoose.isValidObjectId(teamId)) socket.leave(teamId); });
 });
 
 // ── Error Handler (must be last) ─────────────────────────────────────────────
