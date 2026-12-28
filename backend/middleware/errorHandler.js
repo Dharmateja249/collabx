@@ -1,6 +1,7 @@
 // Central error handler — catches all errors passed via next(err)
 const errorHandler = (err, req, res, next) => {
-  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  if (res.headersSent) return next(err);
+  let statusCode = err.status || (res.statusCode >= 400 ? res.statusCode : 500);
   let message = err.message;
 
   // Mongoose bad ObjectId
@@ -12,7 +13,7 @@ const errorHandler = (err, req, res, next) => {
   // Mongoose duplicate key
   if (err.code === 11000) {
     statusCode = 400;
-    const field = Object.keys(err.keyValue)[0];
+    const field = Object.keys(err.keyValue || {})[0] || 'field';
     message = `${field.charAt(0).toUpperCase() + field.slice(1)} already exists`;
   }
 
@@ -24,6 +25,10 @@ const errorHandler = (err, req, res, next) => {
       .join(', ');
   }
 
+  if (statusCode >= 500 && process.env.NODE_ENV === 'production') {
+    console.error(err);
+    message = 'Internal server error';
+  }
   res.status(statusCode).json({
     message,
     stack: process.env.NODE_ENV === 'production' ? null : err.stack,
