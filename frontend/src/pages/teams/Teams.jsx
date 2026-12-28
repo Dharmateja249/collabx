@@ -1,3 +1,4 @@
+import Icon from '../../components/common/Icon';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { teamService, hackathonService } from '../../services';
@@ -51,9 +52,10 @@ export default function Teams() {
 
       <Alert type="error" message={error} />
 
+      <section className="cx-directory-banner"><div><div className="cx-overline">BUILD WITH THE RIGHT PEOPLE</div><h2>Better ideas. Stronger teams.</h2><p>Discover teams recruiting your skills or start one of your own.</p></div><div className="cx-directory-count"><Icon name="users" size={24}/><strong>{teams.length}</strong><small>Teams in directory</small></div></section>
       {/* Search */}
       <div className="search-bar anim-fade-up" style={{ marginBottom:20 }}>
-        <span style={{ color:'var(--muted)', fontSize:16 }}>⌕</span>
+        <Icon name="search" size={18}/>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search teams, hackathons, or skills..." />
         {search && <button onClick={()=>setSearch('')} style={{ background:'none', border:'none', color:'var(--muted)', cursor:'pointer' }}>✕</button>}
       </div>
@@ -63,24 +65,24 @@ export default function Teams() {
       {filtered.length === 0
         ? <EmptyState icon="◈" title="No teams found" subtitle="Create a team or adjust your search" action={<button className="btn-primary" onClick={() => setShowCreate(true)}>Create Team</button>} />
         : (
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:18 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,310px),1fr))', gap:16 }}>
             {filtered.map((t, i) => {
               const isMember  = t.members?.some(m => m._id === user?._id);
               const isLeader  = t.leader?._id === user?._id;
               const hasPending = t.joinRequests?.some(r => r.user === user?._id && r.status === 'pending');
               const hasRequested = requested.has(t._id) || hasPending;
-              const COLORS = ['#00c8ff','#00ffaa','#b47aff','#ff8c42','#ff4f9a'];
+              const COLORS = ['#a79aff','#69b7a4','#88a9ea','#e2ad79','#cba0e1'];
               const color = COLORS[i % COLORS.length];
 
               return (
-                <div key={t._id} className={`glass glass-hover anim-fade-up d${Math.min(i+1,6)}`}
-                  onClick={() => navigate(`/teams/${t._id}`)}
+                <div key={t._id} className={`glass cx-discovery-card anim-fade-up d${Math.min(i+1,6)}`}
+                  
                   style={{ borderRadius:18, padding:22, position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:-20, right:-20, width:80, height:80, borderRadius:'50%', background:color, opacity:0.06 }} />
 
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
                     <div>
-                      <h3 style={{ fontWeight:800, fontSize:16, marginBottom:4 }}>{t.name}</h3>
+                      <div className="cx-team-emblem" style={{marginBottom:12}}><Icon name="users" size={21}/></div><h3 className="cx-discovery-title"><button onClick={()=>navigate('/teams/'+t._id)}>{t.name}</button></h3>
                       <div style={{ fontSize:12, color:'var(--muted)' }}>⚡ {t.hackathonId?.title || 'No hackathon'}</div>
                     </div>
                     <div style={{ display:'flex', gap:6, flexDirection:'column', alignItems:'flex-end' }}>
@@ -89,6 +91,7 @@ export default function Teams() {
                     </div>
                   </div>
 
+                  {t.description&&<p className="cx-team-description">{t.description}</p>}
                   {/* Members bar */}
                   <div style={{ marginBottom:12 }}>
                     <div style={{ display:'flex', justifyContent:'space-between', fontSize:11, color:'var(--muted)', marginBottom:5 }}>
@@ -116,7 +119,7 @@ export default function Teams() {
                     </button>
                   )}
                   {(isMember || isLeader) && (
-                    <button style={{ padding:'8px 18px', borderRadius:10, border:'1px solid rgba(0,255,170,0.3)', background:'rgba(0,255,170,0.08)', color:'var(--green)', fontSize:13, fontFamily:'Outfit', fontWeight:600, cursor:'pointer' }}>
+                    <button className="btn-ghost" onClick={()=>navigate('/teams/'+t._id)}>
                       ◈ View Team →
                     </button>
                   )}

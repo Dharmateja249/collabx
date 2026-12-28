@@ -1,5 +1,4 @@
 import {useId} from 'react';
-import Icon from './Icon';
 export const Spinner = ({ size = 'md' }) => {
   const s = size === 'sm' ? 20 : size === 'lg' ? 44 : 30;
   return (
@@ -75,7 +74,7 @@ export const SkillTag = ({ skill, onRemove }) => (
 );
 
 export const EmptyState = ({ icon = '📭', title, subtitle, action }) => (
-  <div style={{ textAlign:'center', padding:'48px 24px', color:'var(--muted)' }}>
+  <div className="cx-empty-state" style={{ textAlign:'center', padding:'48px 24px', color:'var(--muted)' }}>
     <div style={{ fontSize:40, marginBottom:12 }}>{icon}</div>
     <div style={{ fontWeight:600, color:'var(--text)', opacity:0.6, fontSize:15, marginBottom:6 }}>{title}</div>
     {subtitle && <div style={{ fontSize:13, marginBottom:16 }}>{subtitle}</div>}

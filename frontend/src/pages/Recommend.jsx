@@ -51,7 +51,7 @@ function ProfileModal({ person, myTeams, onClose }) {
               </div>
             </div>
             {/* Score badge */}
-            <div style={{ flexShrink: 0, textAlign: 'center', padding: '10px 16px', borderRadius: 14, background: `${scoreColor}11`, border: `1px solid ${scoreColor}33` }}>
+            <div style={{ flexShrink: 0, textAlign: 'center', padding: '10px 16px', borderRadius: 14, background:'var(--surface)',border:'1px solid var(--border)' }}>
               <div style={{ fontSize: 26, fontWeight: 900, color: scoreColor, lineHeight: 1 }}>{person.compatibilityScore}</div>
               <div style={{ fontSize: 9, color: 'var(--muted)', marginTop: 3, letterSpacing: '0.06em' }}>% MATCH</div>
             </div>
@@ -221,7 +221,7 @@ export default function Recommend() {
 
   return (
     <div style={{ padding: '36px 40px', maxWidth: 900 }}>
-      <PageHeader title="Find Teammates" subtitle="AI-ranked matches · click any card to view full profile" />
+      <PageHeader title="Find Teammates" subtitle="Skill-ranked matches · explore compatibility and connect" />
       <Alert type="error" message={error} />
 
       {/* Search */}
@@ -248,7 +248,7 @@ export default function Recommend() {
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {filtered.map((r, i) => {
-              const scoreColor = r.compatibilityScore >= 70 ? '#00ffaa' : r.compatibilityScore >= 40 ? '#00c8ff' : '#4a6080';
+              const scoreColor = r.compatibilityScore >= 70 ? 'var(--green)' : r.compatibilityScore >= 40 ? 'var(--accent)' : 'var(--muted)';
               return (
                 <div key={r._id} className={`glass glass-hover anim-fade-up d${Math.min(i + 1, 6)}`}
                   onClick={() => setSelected(r)}

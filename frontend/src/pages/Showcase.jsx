@@ -1,3 +1,4 @@
+import Icon from '../components/common/Icon';
 import { useEffect, useState } from 'react';
 import { projectService, teamService } from '../services';
 import { Avatar, Spinner, Alert, EmptyState, PageHeader, Badge } from '../components/common';
@@ -7,18 +8,18 @@ const TECH_COLORS = { React:'#61dafb', 'Node.js':'#68a063', MongoDB:'#4db33d', P
 
 function ProjectCard({ project, onLike, onRemove, myId }) {
   const liked = project.likes?.includes(myId);
-  const colors = ['#00c8ff','#00ffaa','#b47aff','#ff8c42','#ff4f9a'];
+  const colors = ['#a79aff','#69b7a4','#88a9ea','#e2ad79','#cba0e1'];
   const color = colors[project.title?.charCodeAt(0) % colors.length];
 
   return (
-    <div className="glass glass-hover" style={{ borderRadius:20, overflow:'hidden', display:'flex', flexDirection:'column' }}>
+    <div className="glass cx-showcase-card" style={{ borderRadius:20, overflow:'hidden', display:'flex', flexDirection:'column' }}>
       {/* Banner */}
-      <div style={{ height:6, background:`linear-gradient(90deg,${color},${color}88)` }} />
+      <div className="cx-project-cover" style={{'--project-color':color}}><div className="cx-project-cover-grid"/><span><Icon name="cube" size={35}/></span><small>PROJECT SHOWCASE</small></div>
       <div style={{ padding:'20px 22px', flex:1, display:'flex', flexDirection:'column' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
           <h3 style={{ fontWeight:800, fontSize:17, letterSpacing:'-0.01em', flex:1 }}>{project.title}</h3>
           <div style={{ display:'flex', gap:6, alignItems:'center', marginLeft:12, flexShrink:0 }}>
-            <span style={{ fontSize:12, color:'var(--muted)' }}>👁 {project.views || 0}</span>
+            <span className="cx-inline-icon" style={{fontSize:12,color:'var(--muted)'}}><Icon name="eye" size={14}/> {project.views||0}</span>
             <button aria-label={liked?'Unlike project':'Like project'} aria-pressed={Boolean(liked)} onClick={() => onLike(project._id)} style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 12px', borderRadius:8, border:`1px solid ${liked?'rgba(255,79,154,0.4)':'var(--border2)'}`, background: liked?'rgba(255,79,154,0.1)':'transparent', color: liked?'#ff4f9a':'var(--muted)', cursor:'pointer', fontSize:13, fontFamily:'Outfit', transition:'all 0.2s' }}>
               {liked ? '♥' : '♡'} {project.likes?.length || 0}
             </button>
@@ -183,7 +184,7 @@ export default function Showcase() {
           ))}
         </div>
         <div className="search-bar" style={{ flex:1 }}>
-          <span style={{ color:'var(--muted)' }}>⌕</span>
+          <Icon name="search" size={18}/>
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search projects, tech stack..." />
           {search && <button onClick={()=>setSearch('')} style={{ background:'none', border:'none', color:'var(--muted)', cursor:'pointer' }}>✕</button>}
         </div>

@@ -90,10 +90,10 @@ export default function Portfolio() {
       <Alert type="error"   message={error}   />
 
       {/* Hero card */}
-      <div className="glass anim-fade-up" style={{ borderRadius:20, padding:28, marginBottom:20, position:'relative', overflow:'hidden' }}>
-        <div style={{ position:'absolute', top:-60, right:-60, width:200, height:200, borderRadius:'50%', background:'radial-gradient(circle,rgba(0,200,255,0.06),transparent 70%)', pointerEvents:'none' }} />
-        <div style={{ display:'flex', alignItems:'center', gap:20, marginBottom:18 }}>
-          <div className="anim-float"><Avatar name={user?.name} size="xl" index={0} /></div>
+      <div className="glass cx-portfolio-hero anim-fade-up" style={{ borderRadius:16, padding:28, marginBottom:20, position:'relative', overflow:'hidden' }}>
+        <div className="cx-portfolio-cover"/>
+        <div style={{ display:'flex', alignItems:'center', gap:20, marginBottom:18,flexWrap:'wrap' }}>
+          <div className="cx-portfolio-avatar"><Avatar name={user?.name} size="xl" index={0} /></div>
           <div style={{ flex:1 }}>
             {editing
               ? <input name="name" value={form.name} onChange={handle} className="input-field" style={{ fontSize:20, fontWeight:700, marginBottom:8 }} />
@@ -115,12 +115,12 @@ export default function Portfolio() {
         {editing
           ? <textarea name="bio" value={form.bio} onChange={handle} placeholder="Tell the world about yourself..." rows={3}
               style={{ width:'100%', background:'rgba(8,13,26,0.8)', border:'1px solid var(--border2)', color:'var(--text)', borderRadius:10, padding:'12px 16px', fontFamily:'Outfit', fontSize:14, outline:'none', resize:'vertical' }} />
-          : user?.bio && <p style={{ fontSize:14, color:'rgba(232,240,254,0.7)', lineHeight:1.7 }}>{user.bio}</p>
+          : user?.bio && <p style={{ fontSize:14, color:'var(--muted)', lineHeight:1.7 }}>{user.bio}</p>
         }
       </div>
 
       {/* Tabs */}
-      <div style={{ display:'flex', gap:6, marginBottom:20 }}>
+      <div style={{ display:'flex', gap:6, marginBottom:20,flexWrap:'wrap' }}>
         {tabs.map(t => (
           <button key={t} onClick={() => setActiveTab(t)}
             style={{ padding:'9px 20px', borderRadius:10, border:`1px solid ${activeTab===t?'rgba(0,200,255,0.3)':'var(--border2)'}`, background:activeTab===t?'rgba(0,200,255,0.1)':'transparent', color:activeTab===t?'var(--accent)':'var(--muted)', cursor:'pointer', fontFamily:'Outfit', fontWeight:500, fontSize:13, textTransform:'capitalize', transition:'all 0.2s' }}>

@@ -34,6 +34,8 @@ function CommandPalette({close,navigate}){
 export default function Layout(){
  const {user,logout}=useAuth(),navigate=useNavigate(),location=useLocation();
  const [menuOpen,setMenuOpen]=useState(false),[palette,setPalette]=useState(false),[dark,setDark]=useState(()=>localStorage.getItem('collabx_theme')!=='light'),[signingOut,setSigningOut]=useState(false),[error,setError]=useState('');
+ const contentRef=useRef(null),sidebarRef=useRef(null);
+ useEffect(()=>{if(contentRef.current)contentRef.current.inert=menuOpen||palette;if(sidebarRef.current)sidebarRef.current.inert=palette},[menuOpen,palette]);
  const current=NAV.find(n=>location.pathname===n.to)||NAV.find(n=>location.pathname.startsWith(n.to+'/'))||NAV[0];
  useEffect(()=>{setMenuOpen(false);setPalette(false)},[location.pathname]);
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('collabx_theme',dark?'dark':'light')},[dark]);
@@ -42,13 +44,13 @@ export default function Layout(){
  return <div className="app-shell cx-shell">
   <a className="cx-skip" href="#main-content">Skip to content</a>
   {menuOpen&&<button className="nav-backdrop" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}/>}
-  <aside id="app-navigation" className={'app-sidebar cx-sidebar '+(menuOpen?'is-open':'')}>
+  <aside ref={sidebarRef} id="app-navigation" className={'app-sidebar cx-sidebar '+(menuOpen?'is-open':'')}>
    <NavLink to="/dashboard" className="cx-brand-link"><Brand subtitle/></NavLink>
    <button className="cx-workspace-switch" onClick={()=>navigate('/workspace')}><span className="cx-workspace-avatar"><Icon name="board" size={20}/></span><span><strong>Personal workspace</strong><small>Collaboration hub</small></span><Icon name="chevron" size={14}/></button>
    <nav aria-label="Main navigation" className="cx-navigation">{GROUPS.map(g=><div className="cx-nav-group" key={g.label}><div className="cx-nav-caption">{g.label}</div>{g.items.map(([to,icon,label])=><NavLink key={to} to={to} className={({isActive})=>'nav-link cx-nav-link'+(isActive?' active':'')}><Icon name={icon} size={18}/><span>{label}</span></NavLink>)}</div>)}</nav>
    <div className="cx-sidebar-footer">{user&&<><NavLink className="cx-user-link" to="/portfolio"><Avatar name={user.name} size="sm"/><span><strong>{user.name}</strong><small>{user.email}</small></span><Icon name="chevron" size={15}/></NavLink><button className="cx-signout" onClick={signOut} disabled={signingOut}><Icon name="logout" size={17}/>{signingOut?'Signing out…':'Sign out'}</button>{error&&<p role="alert">{error}</p>}</>}</div>
   </aside>
-  <div className="app-content cx-content">
+  <div ref={contentRef} className="app-content cx-content">
    <header className="cx-topbar"><button className="mobile-menu cx-icon-button" aria-label="Toggle navigation" aria-controls="app-navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><Icon name="menu"/></button><div className="cx-breadcrumb"><span>{current.group}</span><Icon name="chevron" size={14}/><strong>{current.label}</strong></div><div className="cx-top-actions"><button className="cx-search-trigger" onClick={()=>setPalette(true)} aria-label="Open quick navigation"><Icon name="search" size={18}/><span>Search anything</span><kbd>Ctrl K</kbd></button><button className="cx-icon-button" onClick={()=>setDark(v=>!v)} aria-label="Toggle color theme" title={dark?'Light mode':'Dark mode'}><Icon name={dark?'sun':'moon'}/></button><NotificationBell/>{user&&<NavLink to="/portfolio" className="cx-top-profile" aria-label="Your portfolio"><Avatar name={user.name} size="sm"/></NavLink>}</div></header>
    <main id="main-content" className="app-main cx-main" tabIndex={-1}><Outlet/></main>
   </div>{palette&&<CommandPalette close={()=>setPalette(false)} navigate={navigate}/>}
