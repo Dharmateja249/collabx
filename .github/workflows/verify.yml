@@ -41,14 +41,10 @@ jobs:
       - name: Install frontend
         working-directory: frontend
         run: |
-          npm install --package-lock-only
           npm ci
       - name: Build frontend
         working-directory: frontend
         run: npm run build
-      - name: Export frontend lockfile
-        run: |
-          node -e 'const fs=require("fs"),s=JSON.stringify(JSON.parse(fs.readFileSync("frontend/package-lock.json","utf8")));for(let i=0;i<s.length;i+=800)console.log("LOCK:frontend:"+i+":"+s.slice(i,i+800));console.log("LOCKEND:frontend:"+s.length)'
       - name: Dependency audit reports
         if: always()
         run: |
