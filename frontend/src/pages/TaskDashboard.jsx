@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LegacyTaskImport from '../components/common/LegacyTaskImport';
 import useTeamTasks from '../hooks/useTeamTasks';
 import { teamService } from '../services';
 import { Avatar, Spinner, PageHeader } from '../components/common';
@@ -52,7 +53,7 @@ function TaskCard({ task, members, onEdit, onDelete, onMove, col, dragStart }) {
 }
 
 function TaskModal({ task, members, onSave, onClose }) {
-  const [form, setForm] = useState(task || { title:'', description:'', priority:'medium', assignee:'', dueDate:'' });
+  const [form, setForm] = useState(task ? {...task,dueDate:task.dueDate?.slice(0,10)||'',assignee:task.assignee||''} : { title:'', description:'', priority:'medium', assignee:'', dueDate:'' });
   const handle = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
   return (
     <div onClick={onClose} style={{ position:'fixed', inset:0, background:'rgba(4,7,15,0.85)', backdropFilter:'blur(8px)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:24 }}>
@@ -111,7 +112,7 @@ export default function TaskDashboard() {
   const { user } = useAuth();
   const [myTeams, setMyTeams]       = useState([]);
   const [selectedTeam, setSelectedTeam] = useState(null);
-  const {tasks,error,create,update,remove} = useTeamTasks(selectedTeam?._id);
+  const {tasks,error,refresh,create,update,remove} = useTeamTasks(selectedTeam?._id);
   const [loading, setLoading]       = useState(true);
   const [showModal, setShowModal]   = useState(false);
   const [editTask, setEditTask]     = useState(null);
@@ -154,6 +155,7 @@ export default function TaskDashboard() {
     <div style={{ padding:'36px 40px' }}>
       <PageHeader title="Task Dashboard" subtitle="Assign and track tasks across your team" />
       {error && <p role="alert" style={{color:"#ff8c8c"}}>{error}</p>}
+      {selectedTeam&&<LegacyTaskImport teamId={selectedTeam._id} onImported={refresh}/>}
       <div className="glass" style={{ borderRadius:20, padding:48, textAlign:'center', color:'var(--muted)' }}>
         <div style={{ fontSize:40, marginBottom:16 }}>📋</div>
         <div style={{ fontWeight:700, fontSize:16, color:'var(--text)', marginBottom:8 }}>No teams yet</div>
@@ -168,6 +170,7 @@ export default function TaskDashboard() {
     <div style={{ padding:'36px 40px', maxWidth:1200, height:'100vh', display:'flex', flexDirection:'column' }}>
       <PageHeader title="Task Dashboard" subtitle="Assign, track and complete tasks with your team" />
       {error && <p role="alert" style={{color:"#ff8c8c"}}>{error}</p>}
+      {selectedTeam&&<LegacyTaskImport teamId={selectedTeam._id} onImported={refresh}/>}
 
       {/* Team selector + stats */}
       <div className="glass anim-fade-up" style={{ borderRadius:16, padding:'16px 20px', marginBottom:16, display:'flex', gap:16, alignItems:'center', flexWrap:'wrap' }}>

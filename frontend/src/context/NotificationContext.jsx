@@ -55,6 +55,13 @@ export const NotificationProvider = ({ children }) => {
       }
     });
 
+    for(const event of ['team_invite','join_request','request_approved','request_rejected']){
+      socket.on(event,data=>{
+        const title=event==='team_invite'?'Team invitation':event==='join_request'?'New join request':event==='request_approved'?'Join request accepted':'Join request declined';
+        setNotifications(prev=>[{id:crypto.randomUUID(),type:event,title,body:data.teamName||'',teamId:data.teamId,time:new Date(),read:false},...prev].slice(0,20));
+        setUnreadCount(c=>c+1);
+      });
+    }
     // Request browser notification permission
     
 

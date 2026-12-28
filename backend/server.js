@@ -119,6 +119,7 @@ async function start() {
   if(process.env.NODE_ENV==='production'&&Buffer.byteLength(process.env.JWT_SECRET)<32)throw new Error('Production JWT_SECRET must be at least 32 bytes');
   await connectDB();
   await Team.init();
+  await mongoose.model('Task').init();
   server.listen(PORT, () => console.log(`CollabX listening on ${PORT}`));
 }
 start().catch(err => { console.error(err.message); process.exit(1); });

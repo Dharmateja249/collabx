@@ -228,3 +228,11 @@ a {color:var(--accent);}
 .page-heading h1 {line-height:1.2;}
 .app-main .grid {min-width:0;}
 @media(max-width:600px){.app-main .grid-cols-3,.app-main .grid-cols-4{grid-template-columns:repeat(2,minmax(0,1fr));}.page-heading h1{font-size:22px!important;}}
+
+@media(max-width:700px){
+ .dashboard-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));}
+ .dashboard-grid{grid-template-columns:1fr!important;}
+ .dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+ .app-main [style*="grid-template-columns: repeat(3"]{grid-template-columns:1fr!important;}
+ .app-main [style*="grid-template-columns: 1fr 1fr"]{grid-template-columns:1fr!important;}
+}

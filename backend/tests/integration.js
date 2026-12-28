@@ -36,6 +36,10 @@ async function main(){
  assert.equal(moved.status,'review');
  await call('/tasks/'+t._id+'/'+task.id,'DELETE',undefined,a.token);
  assert.equal((await call('/tasks/'+t._id,'GET',undefined,b.token)).length,0);
+ const legacy={tasks:[{legacyId:'workspace-1',title:'Imported task',status:'todo'}]};
+ assert.equal((await call('/tasks/'+t._id+'/import','POST',legacy,a.token)).imported,1);
+ assert.equal((await call('/tasks/'+t._id+'/import','POST',legacy,b.token)).imported,0);
+ assert.equal((await call('/tasks/'+t._id,'GET',undefined,b.token)).length,1);
  const c=await call('/auth/register','POST',{name:'CI Invitee',email:'ci-invitee@collabx.dev',password},null,201);
  await call('/hackathons/'+h._id+'/join','POST',{},c.token);
  await call('/teams/'+t._id+'/invite','POST',{userId:c._id},b.token,403);

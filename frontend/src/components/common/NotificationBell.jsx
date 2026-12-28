@@ -22,6 +22,7 @@ export default function NotificationBell() {
 
   const handleClick = (n) => {
     setOpen(false);
+    if(n.type==='team_invite'){navigate('/invitations');return;}
     if (n.teamId) navigate(`/teams/${n.teamId}`);
   };
 

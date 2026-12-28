@@ -45,14 +45,14 @@ export default function Dashboard() {
       </div>
 
       {/* Stats */}
-      <div style={{ display:'flex', gap:14, marginBottom:32 }}>
+      <div className="dashboard-stats" style={{ display:'flex', gap:14, marginBottom:32 }}>
         <StatCard label="Hackathons" value={user?.hackathonsParticipated?.length || 0} color="#00c8ff" icon="⚡" delay="d1" />
         <StatCard label="Teams" value={user?.teams?.length || 0} color="#00ffaa" icon="◈" delay="d2" />
         <StatCard label="Skills" value={user?.skills?.length || 0} color="#b47aff" icon="◉" delay="d3" />
         <StatCard label="Status" value={user?.availability || '—'} color="#ff8c42" icon="●" delay="d4" />
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24 }}>
+      <div className="dashboard-grid" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24 }}>
         {/* Hackathons */}
         <div>
           <div className="anim-fade-up d2" style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
@@ -129,7 +129,7 @@ export default function Dashboard() {
       </div>
 
       {/* Quick actions */}
-      <div className="anim-fade-up d5" style={{ marginTop:28, display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12 }}>
+      <div className="anim-fade-up d5 dashboard-actions" style={{ marginTop:28, display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12 }}>
         {[
           { icon:'⚡', label:'Browse Hackathons', to:'/hackathons', color:'#00c8ff' },
           { icon:'✦', label:'Find Teammates', to:'/recommend', color:'#00ffaa' },

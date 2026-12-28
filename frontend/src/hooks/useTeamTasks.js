@@ -32,5 +32,5 @@ export default function useTeamTasks(teamId) {
      return true;
    }catch(e){if(current.current===teamId)setError(e.response?.data?.message||'Unable to save task');return false;}
  };
- return {tasks,error,create:body=>mutate('post',null,body),update:(id,body)=>mutate('patch',id,body),remove:id=>mutate('delete',id)};
+ return {tasks,error,refresh,create:body=>mutate('post',null,body),update:(id,body)=>mutate('patch',id,body),remove:id=>mutate('delete',id)};
 }

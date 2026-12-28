@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LegacyTaskImport from '../components/common/LegacyTaskImport';
 import useTeamTasks from '../hooks/useTeamTasks';
 import { teamService } from '../services';
 import { Spinner, PageHeader, Avatar, Badge } from '../components/common';
@@ -16,7 +17,7 @@ export default function Workspace() {
   const { user } = useAuth();
   const [myTeams, setMyTeams] = useState([]);
   const [selectedTeam, setSelectedTeam] = useState(null);
-  const {tasks,error,create,update,remove} = useTeamTasks(selectedTeam?._id);
+  const {tasks,error,refresh,create,update,remove} = useTeamTasks(selectedTeam?._id);
   const [loading, setLoading] = useState(true);
   const [newTask, setNewTask] = useState('');
   const [addingTo, setAddingTo] = useState(null);
@@ -55,6 +56,7 @@ export default function Workspace() {
     <div style={{ padding:'36px 40px', maxWidth:1100, height:'100vh', display:'flex', flexDirection:'column' }}>
       <PageHeader title="Project Workspace" subtitle="Collaborate on tasks even after your hackathon ends" />
       {error && <p role="alert" style={{color:"#ff8c8c"}}>{error}</p>}
+      {selectedTeam&&<LegacyTaskImport teamId={selectedTeam._id} onImported={refresh}/>}
 
       {myTeams.length === 0 ? (
         <div className="glass" style={{ borderRadius:20, padding:48, textAlign:'center', color:'var(--muted)' }}>
