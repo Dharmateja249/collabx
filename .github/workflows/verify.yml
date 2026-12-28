@@ -47,6 +47,19 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+      - name: Extreme concurrency and adversarial integration
+        working-directory: backend
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/collabx_extreme_ci
+          JWT_SECRET: ci-only-secret-not-for-production
+          NODE_ENV: production
+        run: node tests/extreme.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extreme-test-report
+          path: stress-artifacts/
+          if-no-files-found: ignore
       - name: Install browser test runner
         run: |
           npm install --prefix "$RUNNER_TEMP/collabx-browser" --no-save playwright@1.56.1
