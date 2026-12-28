@@ -12,10 +12,12 @@ export const NotificationProvider = ({ children }) => {
   const socketRef = useRef(null);
 
   useEffect(() => {
+    setNotifications([]);
+    setUnreadCount(0);
     if (!user) return;
 
     // Connect socket
-    const socket = io('http://localhost:6050');
+    const socket = io(process.env.REACT_APP_SOCKET_URL || 'http://localhost:6050', { auth: { token: localStorage.getItem('collabx_token') } });
     socketRef.current = socket;
 
     // Join all teams the user belongs to
@@ -45,7 +47,7 @@ export const NotificationProvider = ({ children }) => {
       setUnreadCount(c => c + 1);
 
       // Browser notification if allowed
-      if (Notification.permission === 'granted') {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         new Notification(`CollabX — ${data.senderName}`, {
           body: data.message,
           icon: '/favicon.ico',
@@ -54,9 +56,7 @@ export const NotificationProvider = ({ children }) => {
     });
 
     // Request browser notification permission
-    if (Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
+    
 
     return () => { socket.disconnect(); };
   }, [user]);
