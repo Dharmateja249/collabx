@@ -22,8 +22,24 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button',{name:/Create Account/}).click();await page.waitForURL('**/portfolio');
   const token=await page.evaluate(()=>localStorage.getItem('collabx_token'));assert.ok(token);
-  const h=await api('/hackathons','POST',{title:'Browser Hackathon',description:'Browser verification',startDate:'2027-02-01',endDate:'2027-02-03'},token,201);
-  const t=await api('/teams','POST',{name:'Browser Team',hackathonId:h._id},token,201);
+  await page.getByRole('button',{name:/Edit Profile/}).click();
+  await page.getByPlaceholder('Tell the world about yourself...').fill('Verified browser profile');
+  const profileResponse=page.waitForResponse(r=>r.url().endsWith('/api/users/profile')&&r.request().method()==='PUT');
+  await page.getByRole('button',{name:'Save Changes'}).click();assert.equal((await profileResponse).status(),200);
+  await page.goto(origin+'/hackathons');await page.getByRole('button',{name:'+ Create Hackathon',exact:true}).click();
+  await page.locator('input[name="title"]').fill('Browser Hackathon');
+  await page.locator('textarea[name="description"]').fill('Browser verification');
+  await page.locator('input[name="startDate"]').fill('2027-02-01');
+  await page.locator('input[name="endDate"]').fill('2027-02-03');
+  const hackResponse=page.waitForResponse(r=>r.url().endsWith('/api/hackathons')&&r.request().method()==='POST');
+  await page.locator('form').getByRole('button',{name:'Create Hackathon',exact:true}).click();
+  const hRes=await hackResponse;assert.equal(hRes.status(),201);const h=await hRes.json();
+  await page.goto(origin+'/teams');await page.getByRole('button',{name:'+ Create Team',exact:true}).click();
+  await page.locator('input[name="name"]').fill('Browser Team');
+  await page.locator('select[name="hackathonId"]').selectOption(h._id);
+  const teamResponse=page.waitForResponse(r=>r.url().endsWith('/api/teams')&&r.request().method()==='POST');
+  await page.locator('form').getByRole('button',{name:'Create Team',exact:true}).click();
+  const tRes=await teamResponse;assert.equal(tRes.status(),201);const t=await tRes.json();
   await page.goto(origin+'/tasks');await page.getByRole('button',{name:/New Task/}).click();
   await page.getByPlaceholder('What needs to be done?').fill('Shared browser task');
   await page.getByRole('button',{name:'Add Task',exact:true}).click();
@@ -53,11 +69,28 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByText('Verified live chat',{exact:true}).waitFor();
   await peer.getByText('Verified live chat',{exact:true}).waitFor();
   await peer.reload();await peer.getByText('Verified live chat',{exact:true}).waitFor();
+  await page.goto(origin+'/showcase');
+  await page.getByRole('button',{name:'🚀 Publish Project',exact:true}).click();
+  await page.locator('input[name="title"]').fill('Browser Showcase');
+  await page.locator('textarea[name="description"]').fill('Verified publishing');
+  await page.locator('select[name="teamId"]').selectOption(t._id);
+  await page.locator('form').getByRole('button',{name:'🚀 Publish Project',exact:true}).click();
+  await page.getByRole('heading',{name:'Browser Showcase'}).waitFor();
+  await page.getByRole('button',{name:'Like project',exact:true}).click();
+  await page.getByRole('button',{name:'Unlike project',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Unlike project',exact:true}).click();
+  await page.getByRole('button',{name:'Like project',exact:true}).waitFor();
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'Delete project',exact:true}).click();
+  await page.getByRole('heading',{name:'Browser Showcase'}).waitFor({state:'detached'});
+  for(const [route,heading] of [['recommend','Find Teammates'],['ai-team','AI Team Builder'],['skill-gap','Skill Gap Detector'],['ideas','AI Idea Generator'],['leaderboard','Leaderboard'],['portfolio','Portfolio']]){
+    await page.goto(origin+'/'+route);await page.getByRole('heading',{name:heading,exact:true}).waitFor();
+  }
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
   await peer.getByRole('button',{name:/Sign out/}).click();await peer.waitForURL('**/login');
   await peer.goto(origin+'/dashboard');await peer.waitForURL('**/login');
   assert.deepEqual(errors,[]);
-  console.log('Browser E2E passed: protected routes, registration, login, task creation and persistence, responsive navigation, invitations, nonmember team view, two-user real-time chat, logout.');
+  console.log('Browser E2E passed: protected routes, registration, profile editing, hackathon and team creation, login, task persistence, responsive navigation, invitations, nonmember team view, two-user chat, showcase publishing/likes/deletion, all major page routes, logout.');
  }catch(e){
   await page.screenshot({path:'browser-artifacts/failure-desktop.png'}).catch(()=>{});
   await peer.screenshot({path:'browser-artifacts/failure-mobile.png'}).catch(()=>{});

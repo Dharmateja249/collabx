@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 
 const TECH_COLORS = { React:'#61dafb', 'Node.js':'#68a063', MongoDB:'#4db33d', Python:'#ffd43b', 'Next.js':'#ffffff', Firebase:'#ffca28', Flutter:'#54c5f8', Vue:'#42b883', Django:'#092e20', 'Express.js':'#68a063' };
 
-function ProjectCard({ project, onLike, myId }) {
+function ProjectCard({ project, onLike, onRemove, myId }) {
   const liked = project.likes?.includes(myId);
   const colors = ['#00c8ff','#00ffaa','#b47aff','#ff8c42','#ff4f9a'];
   const color = colors[project.title?.charCodeAt(0) % colors.length];
@@ -19,7 +19,7 @@ function ProjectCard({ project, onLike, myId }) {
           <h3 style={{ fontWeight:800, fontSize:17, letterSpacing:'-0.01em', flex:1 }}>{project.title}</h3>
           <div style={{ display:'flex', gap:6, alignItems:'center', marginLeft:12, flexShrink:0 }}>
             <span style={{ fontSize:12, color:'var(--muted)' }}>👁 {project.views || 0}</span>
-            <button onClick={() => onLike(project._id)} style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 12px', borderRadius:8, border:`1px solid ${liked?'rgba(255,79,154,0.4)':'var(--border2)'}`, background: liked?'rgba(255,79,154,0.1)':'transparent', color: liked?'#ff4f9a':'var(--muted)', cursor:'pointer', fontSize:13, fontFamily:'Outfit', transition:'all 0.2s' }}>
+            <button aria-label={liked?'Unlike project':'Like project'} aria-pressed={Boolean(liked)} onClick={() => onLike(project._id)} style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 12px', borderRadius:8, border:`1px solid ${liked?'rgba(255,79,154,0.4)':'var(--border2)'}`, background: liked?'rgba(255,79,154,0.1)':'transparent', color: liked?'#ff4f9a':'var(--muted)', cursor:'pointer', fontSize:13, fontFamily:'Outfit', transition:'all 0.2s' }}>
               {liked ? '♥' : '♡'} {project.likes?.length || 0}
             </button>
           </div>
@@ -42,6 +42,7 @@ function ProjectCard({ project, onLike, myId }) {
           <span>by {project.createdBy?.name}</span>
         </div>
 
+        {project.createdBy?._id===myId&&<button className="btn-ghost" style={{alignSelf:'flex-start',marginBottom:10}} onClick={()=>onRemove(project._id)}>Delete project</button>}
         {/* Links */}
         <div style={{ display:'flex', gap:8 }}>
           {project.githubUrl && <a href={project.githubUrl} target="_blank" rel="noreferrer" style={{ flex:1, textAlign:'center', padding:'8px', borderRadius:10, border:'1px solid var(--border2)', color:'var(--muted)', fontSize:12, textDecoration:'none', transition:'all 0.2s' }} onMouseEnter={e=>e.target.style.borderColor='var(--accent)'} onMouseLeave={e=>e.target.style.borderColor='var(--border2)'}>GitHub ↗</a>}
@@ -153,11 +154,11 @@ export default function Showcase() {
   const handleLike = async (id) => {
     try {
       const res = await projectService.like(id);
-      setProjects(prev => prev.map(p => p._id === id ? { ...p, likes: res.data.liked ? [...(p.likes||[]), user._id] : (p.likes||[]).filter(l => l !== user._id) } : p));
-      setFiltered(prev => prev.map(p => p._id === id ? { ...p, likes: res.data.liked ? [...(p.likes||[]), user._id] : (p.likes||[]).filter(l => l !== user._id) } : p));
-    } catch(err) {}
+      setProjects(prev=>prev.map(p=>p._id===id?res.data:p));
+    } catch(err) {setError(err.response?.data?.message||'Unable to update like')}
   };
 
+  const handleRemove=async id=>{if(!window.confirm('Delete this project from the showcase?'))return;try{await projectService.remove(id);setProjects(prev=>prev.filter(p=>p._id!==id));}catch(e){setError(e.response?.data?.message||'Unable to delete project')}};
   if (loading) return <div style={{ display:'flex', height:'100vh', alignItems:'center', justifyContent:'center' }}><Spinner size="lg" /></div>;
 
   return (
@@ -168,7 +169,7 @@ export default function Showcase() {
       <Alert type="error" message={error} />
 
       {/* Stats bar */}
-      <div className="glass anim-fade-up" style={{ borderRadius:16, padding:'14px 22px', marginBottom:22, display:'flex', gap:28, alignItems:'center' }}>
+      <div className="glass anim-fade-up" style={{ borderRadius:16, padding:'14px 22px', marginBottom:22, display:'flex', gap:28, alignItems:'center',flexWrap:'wrap' }}>
         <div style={{ display:'flex', gap:24 }}>
           {[
             { label:'Projects', value:projects.length, color:'#00c8ff' },
@@ -190,8 +191,8 @@ export default function Showcase() {
 
       {filtered.length === 0
         ? <EmptyState icon="🚀" title="No projects yet" subtitle="Be the first to publish a project!" action={<button className="btn-primary" onClick={()=>setShowPublish(true)}>Publish Project</button>} />
-        : <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:18 }}>
-            {filtered.map((p, i) => <div key={p._id} className={`anim-fade-up d${Math.min(i+1,6)}`}><ProjectCard project={p} onLike={handleLike} myId={user?._id} /></div>)}
+        : <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))', gap:18 }}>
+            {filtered.map((p, i) => <div key={p._id} className={`anim-fade-up d${Math.min(i+1,6)}`}><ProjectCard project={p} onLike={handleLike} onRemove={handleRemove} myId={user?._id} /></div>)}
           </div>
       }
 
