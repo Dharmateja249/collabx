@@ -78,7 +78,7 @@ export default function Layout() {
                 <div style={{ fontSize:10, color:'var(--muted)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{user.email}</div>
               </div>
             </div>
-            <button onClick={() => { logout(); navigate('/login'); }}
+            <button onClick={async () => { try { await logout(); navigate('/login'); } catch { window.alert('Sign out failed. Please try again.'); } }}
               style={{ width:'100%', textAlign:'left', padding:'7px 10px', fontSize:12, color:'var(--muted)', background:'transparent', border:'none', cursor:'pointer', borderRadius:8, transition:'all 0.2s', fontFamily:'Outfit' }}
               onMouseEnter={e=>{e.target.style.color='#ff5a5a';e.target.style.background='rgba(255,90,90,0.06)';}}
               onMouseLeave={e=>{e.target.style.color='var(--muted)';e.target.style.background='transparent';}}>

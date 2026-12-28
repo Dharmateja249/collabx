@@ -1,9 +1,14 @@
 const jwt = require('jsonwebtoken');
+const {randomUUID}=require('node:crypto');
+const Session=require('../models/Session');
 const User = require('../models/User');
 const { isValidEmail } = require('../middleware/validateEmail');
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '1d', algorithm: 'HS256' });
+const generateToken = async (id) => {
+ const jti=randomUUID();
+ const token=jwt.sign({id},process.env.JWT_SECRET,{expiresIn:'1d',algorithm:'HS256',jwtid:jti});
+ await Session.create({_id:jti,user:id,expiresAt:new Date(Date.now()+86400000)});
+ return token;
 };
 
 const register = async (req, res, next) => {
@@ -50,7 +55,7 @@ const register = async (req, res, next) => {
       email: user.email,
       college: user.college,
       skills: user.skills,
-      token: generateToken(user._id),
+      token: await generateToken(user._id),
     });
   } catch (error) {
     next(error);
@@ -78,7 +83,7 @@ const login = async (req, res, next) => {
       college: user.college,
       skills: user.skills,
       availability: user.availability,
-      token: generateToken(user._id),
+      token: await generateToken(user._id),
     });
   } catch (error) {
     next(error);
@@ -96,4 +101,11 @@ const getMe = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, getMe };
+const logout=async(req,res,next)=>{
+ try{
+  await Session.deleteOne({_id:req.sessionId,user:req.user._id});
+  require('../server').io.in('session_'+req.sessionId).disconnectSockets(true);
+  res.json({message:'Signed out'});
+ }catch(e){next(e)}
+};
+module.exports = { register, login, getMe, logout };

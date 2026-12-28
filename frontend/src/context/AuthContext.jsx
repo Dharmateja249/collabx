@@ -42,7 +42,8 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try { await api.post('/auth/logout'); } catch(e) { if(e.response?.status!==401) throw e; }
     localStorage.removeItem('collabx_token');
     delete api.defaults.headers.common['Authorization'];
     setUser(null);

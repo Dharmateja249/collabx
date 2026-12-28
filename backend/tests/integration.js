@@ -52,6 +52,11 @@ async function main(){
  await call('/projects/'+p._id,'DELETE',undefined,b.token,404);
  await call('/projects/'+p._id,'DELETE',undefined,a.token);
  await call('/projects/'+p._id,'GET',undefined,a.token,404);
- console.log('Authentication, hackathon, team membership, chat authorization and showcase integration checks passed');
+ await call('/auth/logout','POST',{},login.token);
+ await call('/auth/me','GET',undefined,login.token,401);
+ await call('/auth/me','GET',undefined,a.token);
+ for(let i=0;i<15;i++)await call('/auth/login','POST',{email:a.email,password:'incorrect'},null,401);
+ await call('/auth/login','POST',{email:a.email,password},null,429);
+ console.log('Authentication, session revocation, rate limiting, hackathon, team membership, invitations, tasks, chat authorization and showcase integration checks passed');
 }
 main().catch(err=>{console.error(err);process.exitCode=1});

@@ -1,37 +1,19 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-
-// Protect routes — verifies JWT token
-const protect = async (req, res, next) => {
-  let token;
-
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer ')
-  ) {
-    try {
-      // Extract token from "Bearer <token>"
-      token = req.headers.authorization.split(' ')[1];
-
-      // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
-
-      // Attach user to request (without password)
-      req.user = await User.findById(decoded.id).select('-password');
-
-      if (!req.user) {
-        return res.status(401).json({ message: 'User not found' });
-      }
-
-      next();
-    } catch (error) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
-    }
-  }
-
-  if (!token) {
-    return res.status(401).json({ message: 'Not authorized, no token' });
-  }
+const jwt=require('jsonwebtoken');
+const User=require('../models/User');
+const Session=require('../models/Session');
+const protect=async(req,res,next)=>{
+ const header=req.headers.authorization||'';
+ if(!header.startsWith('Bearer '))return res.status(401).json({message:'Not authorized, no token'});
+ let decoded;
+ try{decoded=jwt.verify(header.slice(7),process.env.JWT_SECRET,{algorithms:['HS256']});}
+ catch{return res.status(401).json({message:'Invalid or expired session'});}
+ if(typeof decoded.jti!=='string')return res.status(401).json({message:'Session expired. Sign in again.'});
+ try{
+  const session=await Session.exists({_id:decoded.jti,user:decoded.id,expiresAt:{$gt:new Date()}});
+  if(!session)return res.status(401).json({message:'Session expired. Sign in again.'});
+  req.user=await User.findById(decoded.id).select('-password');
+  if(!req.user)return res.status(401).json({message:'User not found'});
+  req.sessionId=decoded.jti;next();
+ }catch(e){next(e)}
 };
-
-module.exports = { protect };
+module.exports={protect};

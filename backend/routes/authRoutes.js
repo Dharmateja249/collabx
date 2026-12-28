@@ -1,6 +1,6 @@
 const express = require('express');
 const router  = express.Router();
-const { register, login, getMe } = require('../controllers/authController');
+const { register, login, getMe, logout } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 
 // Bound memory and limit repeated credential attempts per IP.
@@ -29,5 +29,6 @@ router.post('/login', limiter, login);
 
 // GET /api/auth/me  (protected)
 router.get('/me', protect, getMe);
+router.post('/logout',protect,logout);
 
 module.exports = router;

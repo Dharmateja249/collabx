@@ -12,6 +12,7 @@ const teamRoutes         = require('./routes/teamRoutes');
 const { errorHandler }   = require('./middleware/errorHandler');
 const Team = require('./models/Team');
 const User = require('./models/User');
+const Session = require('./models/Session');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
@@ -45,7 +46,7 @@ app.use('/api/projects', require('./routes/projectRoutes'));
 app.use('/api/tasks', require('./routes/taskRoutes'));
 
 // Health check
-app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date() }));
+app.get('/api/health', (req, res) => {const ready=mongoose.connection.readyState===1;res.status(ready?200:503).json({status:ready?'OK':'UNAVAILABLE',timestamp:new Date()});});
 
 // ── Socket.io — Real-time Team Chat ─────────────────────────────────────────
 // Each team has its own socket room identified by teamId.
@@ -53,6 +54,9 @@ app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Dat
 io.use(async (socket, next) => {
   try {
     const decoded = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    if(typeof decoded.jti!=='string'||!await Session.exists({_id:decoded.jti,user:decoded.id,expiresAt:{$gt:new Date()}}))return next(new Error('Unauthorized'));
+    socket.data.sessionId=decoded.jti;
+    socket.data.expiresAt=decoded.exp*1000;
     const user = await User.findById(decoded.id).select('name');
     if (!user) return next(new Error('Unauthorized'));
     socket.data.user = user;
@@ -63,6 +67,9 @@ io.on('connection', (socket) => {
   const user = socket.data.user;
   const membership = teamId => ({ _id: teamId, $or: [{ members: user._id }, { leader: user._id }] });
   socket.join('user_' + user.id);
+  socket.join('session_'+socket.data.sessionId);
+  const expiry=setTimeout(()=>socket.disconnect(true),Math.max(0,socket.data.expiresAt-Date.now()));
+  socket.on('disconnect',()=>clearTimeout(expiry));
   socket.on('join_team', async teamId => {
     try {
       if (typeof teamId === 'string' && mongoose.isValidObjectId(teamId) && await Team.exists(membership(teamId))) socket.join(teamId);
@@ -71,6 +78,7 @@ io.on('connection', (socket) => {
   socket.on('send_message', async (payload, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
     try {
+      if(!await Session.exists({_id:socket.data.sessionId,user:user._id,expiresAt:{$gt:new Date()}})){reply({error:'Session expired'});return socket.disconnect(true);}
       const { teamId, message } = payload || {};
       if (typeof teamId !== 'string' || !mongoose.isValidObjectId(teamId) || typeof message !== 'string' || !message.trim() || message.length > 4000) return reply({ error: 'Invalid message' });
       const sentAt = new Date();
