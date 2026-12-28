@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
+import useTeamTasks from '../hooks/useTeamTasks';
 import { teamService } from '../services';
 import { Spinner, PageHeader, Avatar, Badge } from '../components/common';
 import { useAuth } from '../context/AuthContext';
 
-const COLUMNS = ['todo', 'inprogress', 'done'];
+const COLUMNS = ['todo', 'inprogress', 'review', 'done'];
 const COL_META = {
   todo:       { label:'To Do',       color:'#4a6080', badge:'badge-muted'   },
   inprogress: { label:'In Progress', color:'#00c8ff', badge:'badge-cyan'    },
+  review:     { label:'In Review', color:'#b47aff', badge:'badge-muted' },
   done:       { label:'Done ✓',      color:'#00ffaa', badge:'badge-green'   },
 };
 
@@ -14,7 +16,7 @@ export default function Workspace() {
   const { user } = useAuth();
   const [myTeams, setMyTeams] = useState([]);
   const [selectedTeam, setSelectedTeam] = useState(null);
-  const [tasks, setTasks] = useState({ todo:[], inprogress:[], done:[] });
+  const {tasks,error,create,update,remove} = useTeamTasks(selectedTeam?._id);
   const [loading, setLoading] = useState(true);
   const [newTask, setNewTask] = useState('');
   const [addingTo, setAddingTo] = useState(null);
@@ -31,38 +33,12 @@ export default function Workspace() {
       .finally(() => setLoading(false));
   }, [user]);
 
-  useEffect(() => {
-    if (!selectedTeam) return;
-    const key = `collabx_tasks_${selectedTeam._id}`;
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      try { setTasks(JSON.parse(saved)); } catch { setTasks({ todo:[], inprogress:[], done:[] }); }
-    } else {
-      setTasks({ todo:[], inprogress:[], done:[] });
-    }
-  }, [selectedTeam]);
-
-  const saveTasks = (newTasks) => {
-    setTasks(newTasks);
-    if (selectedTeam) localStorage.setItem(`collabx_tasks_${selectedTeam._id}`, JSON.stringify(newTasks));
-  };
-
-  const addTask = (col) => {
+  const addTask = async col => {
     if (!newTask.trim()) return;
-    const task = { id: Date.now().toString(), title: newTask.trim(), createdAt: new Date().toISOString(), priority: 'medium' };
-    const updated = { ...tasks, [col]: [...tasks[col], task] };
-    saveTasks(updated);
-    setNewTask(''); setAddingTo(null);
+    if(await create({title:newTask.trim(),status:col,priority:'medium'})){setNewTask('');setAddingTo(null);}
   };
-
-  const deleteTask = (col, id) => {
-    saveTasks({ ...tasks, [col]: tasks[col].filter(t => t.id !== id) });
-  };
-
-  const moveTask = (fromCol, toCol, task) => {
-    const updated = { ...tasks, [fromCol]: tasks[fromCol].filter(t => t.id !== task.id), [toCol]: [...tasks[toCol], task] };
-    saveTasks(updated);
-  };
+  const deleteTask = (col,id) => remove(id);
+  const moveTask = (from,to,task) => update(task.id,{status:to});
 
   const onDragStart = (task, col) => { setDragItem(task); setDragFrom(col); };
   const onDrop = (col) => {
@@ -78,6 +54,7 @@ export default function Workspace() {
   return (
     <div style={{ padding:'36px 40px', maxWidth:1100, height:'100vh', display:'flex', flexDirection:'column' }}>
       <PageHeader title="Project Workspace" subtitle="Collaborate on tasks even after your hackathon ends" />
+      {error && <p role="alert" style={{color:"#ff8c8c"}}>{error}</p>}
 
       {myTeams.length === 0 ? (
         <div className="glass" style={{ borderRadius:20, padding:48, textAlign:'center', color:'var(--muted)' }}>
@@ -120,7 +97,7 @@ export default function Workspace() {
           )}
 
           {/* Kanban board */}
-          <div style={{ display:'flex', gap:16, flex:1, overflow:'hidden' }}>
+          <div style={{ display:'flex', gap:16, flex:1, overflowX:'auto' }}>
             {COLUMNS.map(col => (
               <div key={col} className="kanban-col anim-fade-up"
                 style={{ borderTop:`3px solid ${COL_META[col].color}` }}
@@ -165,7 +142,7 @@ export default function Workspace() {
                           {COLUMNS.filter(c=>c!==col).map(c => (
                             <button key={c} onClick={() => moveTask(col, c, task)}
                               style={{ fontSize:9, padding:'2px 6px', borderRadius:6, border:`1px solid ${COL_META[c].color}44`, background:`${COL_META[c].color}11`, color:COL_META[c].color, cursor:'pointer', fontFamily:'Outfit' }}>
-                              → {c==='todo'?'Todo':c==='inprogress'?'Progress':'Done'}
+                              → {c==='todo'?'Todo':c==='inprogress'?'Progress':c==='review'?'Review':'Done'}
                             </button>
                           ))}
                         </div>
