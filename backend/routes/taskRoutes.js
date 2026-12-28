@@ -53,6 +53,7 @@ router.post('/:teamId/import',wrap(async(req,res)=>{
   try{doc=new Task({...fields({body,taskTeam:req.taskTeam}),team:req.taskTeam._id,legacyKey});await doc.validate();}
   catch(e){if(e.name==='ValidationError'||e.status===400){skipped++;continue;}throw e;}
   const value=doc.toObject();delete value._id;
+  const original=new Date(raw.createdAt);value.createdAt=Number.isFinite(original.getTime())?original:new Date();value.updatedAt=new Date();
   try{
    const result=await Task.updateOne({team:req.taskTeam._id,legacyKey},{$setOnInsert:value},{upsert:true,timestamps:false});
    imported+=result.upsertedCount;

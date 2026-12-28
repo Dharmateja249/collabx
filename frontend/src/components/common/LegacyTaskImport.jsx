@@ -6,7 +6,7 @@ const read=teamId=>{
   try{
    const board=JSON.parse(localStorage.getItem(prefix+teamId)||'{}');
    for(const status of ['todo','inprogress','review','done'])if(Array.isArray(board[status]))board[status].forEach((t,i)=>{
-    if(t&&typeof t.title==='string')found.push({title:t.title,description:t.description||'',priority:t.priority||'medium',assignee:t.assignee||null,dueDate:t.dueDate||null,status,legacyId:prefix+String(t.id??status+'-'+i)});
+    if(t&&typeof t.title==='string')found.push({title:t.title,description:t.description||'',priority:t.priority||'medium',assignee:t.assignee||null,dueDate:t.dueDate||null,createdAt:t.createdAt,status,legacyId:prefix+String(t.id??status+'-'+i)});
    });
   }catch{}
  }
@@ -21,7 +21,7 @@ export default function LegacyTaskImport({teamId,onImported}){
   setBusy(true);setNotice('');
   try{
    let imported=0,skipped=0;
-   for(let i=0;i<items.length;i+=50){const r=await api.post('/tasks/'+teamId+'/import',{tasks:items.slice(i,i+50)});imported+=r.data.imported;skipped+=r.data.skipped;}
+   for(let i=0;i<items.length;i+=20){const r=await api.post('/tasks/'+teamId+'/import',{tasks:items.slice(i,i+20)});imported+=r.data.imported;skipped+=r.data.skipped;}
    setNotice(imported+' imported, '+skipped+' invalid tasks skipped. Local copies are retained. Repeating the import will not duplicate tasks.');
    await onImported();
   }catch(e){setNotice(e.response?.data?.message||'Import failed. You may safely retry.')}finally{setBusy(false)}

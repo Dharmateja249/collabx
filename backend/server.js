@@ -81,10 +81,12 @@ io.on('connection', (socket) => {
   socket.join('session_'+socket.data.sessionId);
   const expiry=setTimeout(()=>socket.disconnect(true),Math.max(0,socket.data.expiresAt-Date.now()));
   socket.on('disconnect',()=>clearTimeout(expiry));
-  socket.on('join_team', async teamId => {
+  socket.on('join_team', async (teamId,ack) => {
+    const reply=typeof ack==='function'?ack:()=>{};
     try {
-      if (typeof teamId === 'string' && mongoose.isValidObjectId(teamId) && await Team.exists(membership(teamId))) socket.join(teamId);
-    } catch (err) { console.error('Room join failed', err.message); }
+      if (typeof teamId !== 'string' || !mongoose.isValidObjectId(teamId) || !await Team.exists(membership(teamId)))return reply({error:'Forbidden'});
+      await socket.join(teamId);reply({ok:true});
+    } catch (err) { console.error('Room join failed',err.message);reply({error:'Unable to join chat'}); }
   });
   socket.on('send_message', async (payload, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};

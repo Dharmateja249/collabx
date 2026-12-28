@@ -47,6 +47,7 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.screenshot({path:'browser-artifacts/workspace-mobile.png'});
   await page.goto(origin+'/teams/'+t._id);await peer.goto(origin+'/teams/'+t._id);
   await page.getByPlaceholder('Message your team...').waitFor();await peer.getByPlaceholder('Message your team...').waitFor();
+  for(const p of [page,peer])await p.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Send'&&!b.disabled));
   await page.getByPlaceholder('Message your team...').fill('Verified live chat');
   await page.getByRole('button',{name:'Send',exact:true}).click();
   await page.getByText('Verified live chat',{exact:true}).waitFor();

@@ -13,6 +13,7 @@ export default function TeamDetail() {
   const [loading, setLoading]   = useState(true);
   const [tab, setTab]           = useState('chat');
   const [messages, setMessages] = useState([]);
+  const [chatReady,setChatReady]=useState(false);
   const [msg, setMsg]           = useState('');
   const [error, setError]       = useState('');
   const socketRef               = useRef(null);
@@ -45,7 +46,8 @@ export default function TeamDetail() {
     const socket = io(process.env.REACT_APP_SOCKET_URL || window.location.origin, { auth: { token: localStorage.getItem('collabx_token') } });
     socketRef.current = socket;
 
-    socket.on('connect',()=>socket.emit('join_team',id));
+    socket.on('connect',()=>socket.emit('join_team',id,response=>setChatReady(Boolean(response?.ok))));
+    socket.on('disconnect',()=>setChatReady(false));
     socket.on('receive_message', (data) => {
       if(data.teamId===id)setMessages(prev => [...prev, data]);
     });
@@ -53,6 +55,7 @@ export default function TeamDetail() {
     return () => {
       socket.emit('leave_team', id);
       socket.disconnect();
+      setChatReady(false);
     };
   }, [id, isMember]);
 
@@ -62,7 +65,7 @@ export default function TeamDetail() {
   }, [messages]);
 
   const sendMessage = () => {
-    if (!msg.trim() || !socketRef.current) return;
+    if (!msg.trim() || !socketRef.current || !chatReady) return;
     const outgoing=msg.trim();
     socketRef.current.timeout(5000).emit('send_message',{teamId:id,message:outgoing},(err,response)=>{
       if(err||!response?.ok){setError(response?.error||'Unable to send message. Try again.');return;}
@@ -170,7 +173,7 @@ export default function TeamDetail() {
                   placeholder="Message your team..."
                   className="flex-1 bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-3 py-2 text-sm outline-none focus:border-cyan-400"
                 />
-                <Button onClick={sendMessage}>Send</Button>
+                <Button disabled={!chatReady} onClick={sendMessage}>Send</Button>
               </div>
             </>
           )}
