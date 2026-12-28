@@ -36,6 +36,7 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat server.log' EXIT
           curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
+          node tests/integration.js
       - name: Install frontend
         working-directory: frontend
         run: npm install --package-lock-only && npm ci
