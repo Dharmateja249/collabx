@@ -8,6 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     services:
       mongo:
         image: mongo:7
@@ -48,6 +49,7 @@ jobs:
         working-directory: frontend
         run: npm run build
       - name: Extreme concurrency and adversarial integration
+        timeout-minutes: 5
         working-directory: backend
         env:
           MONGO_URI: mongodb://127.0.0.1:27017/collabx_extreme_ci
@@ -73,9 +75,9 @@ jobs:
           SERVE_FRONTEND: 'true'
           CLIENT_URL: http://localhost:6050
         run: |
-          (cd backend && node server.js) > browser-server.log 2>&1 &
+          (cd backend && exec node server.js) > browser-server.log 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; cat browser-server.log' EXIT
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat browser-server.log' EXIT
           curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
           NODE_PATH="$RUNNER_TEMP/collabx-browser/node_modules" node tests/browser.cjs
       - name: Cross-browser end-to-end tests
