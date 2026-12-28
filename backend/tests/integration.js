@@ -55,6 +55,12 @@ async function main(){
  await call('/projects/'+p._id,'DELETE',undefined,b.token,404);
  await call('/projects/'+p._id,'DELETE',undefined,a.token);
  await call('/projects/'+p._id,'GET',undefined,a.token,404);
+ await call('/hackathons/'+h._id+'/leave','POST',{},b.token,409);
+ await call('/teams/'+t._id+'/leave','POST',{},a.token,409);
+ await call('/teams/'+t._id+'/leader','PUT',{userId:b._id},a.token);
+ await call('/teams/'+t._id+'/leave','POST',{},a.token);
+ await call('/teams/'+t._id+'/chat','GET',undefined,a.token,403);
+ await call('/hackathons/'+h._id+'/leave','POST',{},a.token);
  await call('/auth/logout','POST',{},login.token);
  await call('/auth/me','GET',undefined,login.token,401);
  await call('/auth/me','GET',undefined,a.token);

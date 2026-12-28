@@ -57,7 +57,7 @@ const createTeam = async (req, res, next) => {
 // @access Private
 const getTeams = async (req, res, next) => {
   try {
-    const filter = req.query.hackathonId ? { hackathonId: req.query.hackathonId } : {};
+    const filter = {archivedAt:null,...(req.query.hackathonId ? {hackathonId:req.query.hackathonId}: {})};
     const teams  = await Team.find(filter).select('-chatMessages -joinRequests -invitations')
       .populate('leader',      'name')
       .populate('members',     'name skills availability')
@@ -83,7 +83,7 @@ const getTeamById = async (req, res, next) => {
     const result = team.toObject();
     delete result.chatMessages;
     delete result.invitations;
-    if (String(team.leader._id) !== String(req.user._id)) result.joinRequests = result.joinRequests.filter(r => String(r.user?._id) === String(req.user._id));
+    if (String(team.leader?._id) !== String(req.user._id)||!team.members.some(m=>String(m._id)===String(req.user._id))) result.joinRequests = result.joinRequests.filter(r => String(r.user?._id) === String(req.user._id));
     res.json(result);
   } catch (error) {
     next(error);
@@ -117,11 +117,9 @@ const requestToJoin = async (req, res, next) => {
       return res.status(400).json({ message: 'You have already sent a join request' });
     }
 
-    team.joinRequests.push({
-      user:    req.user._id,
-      message: req.body.message || '',
-    });
-    await team.save();
+    if(req.body.message!==undefined&&(typeof req.body.message!=='string'||req.body.message.length>1000))return res.status(400).json({message:'Invalid request message'});
+    const saved=await Team.updateOne({_id:team._id,isOpen:true,joinRequests:{$not:{$elemMatch:{user:req.user._id,status:'pending'}}}},{$push:{joinRequests:{user:req.user._id,message:req.body.message||''}}});
+    if(!saved.modifiedCount)return res.status(409).json({message:'Request already pending or team closed'});
 
     // Emit socket notification to team leader
     try {
@@ -157,7 +155,7 @@ const handleJoinRequest = async (req, res, next) => {
     if (!team) return res.status(404).json({ message: 'Team not found' });
 
     // Only the team leader can respond
-    if (team.leader.toString() !== req.user._id.toString()) {
+    if (team.leader.toString() !== req.user._id.toString() || !team.members.includes(req.user._id)) {
       return res.status(403).json({ message: 'Only the team leader can manage join requests' });
     }
 
@@ -165,6 +163,8 @@ const handleJoinRequest = async (req, res, next) => {
     if (!request) return res.status(404).json({ message: 'Request not found' });
 
     if (request.status !== 'pending') return res.status(409).json({message:'Request already resolved'});
+    const filter={_id:team._id,leader:req.user._id,joinRequests:{$elemMatch:{_id:request._id,status:'pending'}}};
+    const update={$set:{'joinRequests.$.status':action==='accept'?'accepted':'rejected'}};
     if (action === 'accept') {
       // Check hackathon team size limit
       const hackathon = await Hackathon.findById(team.hackathonId);
@@ -175,16 +175,13 @@ const handleJoinRequest = async (req, res, next) => {
         return res.status(400).json({ message: 'Team has reached the maximum member limit' });
       }
 
-      request.status = 'accepted';
-      team.members.addToSet(request.user);
-
-      // Update user's teams list
-      await User.findByIdAndUpdate(request.user, { $addToSet: { teams: team._id } });
-    } else {
-      request.status = 'rejected';
+      filter.isOpen=true;
+      filter.$expr={$lt:[{$size:'$members'},hackathon.teamSize.max]};
+      update.$addToSet={members:request.user};
     }
-
-    await team.save();
+    const result=await Team.updateOne(filter,update);
+    if(!result.modifiedCount)return res.status(409).json({message:'Request already resolved or team is full'});
+    if(action==='accept')await User.findByIdAndUpdate(request.user,{$addToSet:{teams:team._id}});
 
     // Emit socket notification to requester
     try {
@@ -236,7 +233,7 @@ const inviteToTeam = async (req, res, next) => {
     if (!team) return res.status(404).json({ message: 'Team not found' });
 
     // Only leader can invite
-    if (team.leader.toString() !== req.user._id.toString()) {
+    if (team.leader.toString() !== req.user._id.toString() || !team.members.includes(req.user._id)) {
       return res.status(403).json({ message: 'Only the team leader can send invites' });
     }
 
@@ -275,7 +272,7 @@ const inviteToTeam = async (req, res, next) => {
 
 const getInvitations=async(req,res,next)=>{
  try{
-  const teams=await Team.find({invitations:{$elemMatch:{user:req.user._id,status:'pending'}}}).select('name leader hackathonId invitations').populate('leader','name').populate('hackathonId','title');
+  const teams=await Team.find({archivedAt:null,invitations:{$elemMatch:{user:req.user._id,status:'pending'}}}).select('name leader hackathonId invitations').populate('leader','name').populate('hackathonId','title');
   res.json(teams.flatMap(t=>t.invitations.filter(i=>String(i.user)===String(req.user._id)&&i.status==='pending').map(i=>({id:i.id,teamId:t.id,teamName:t.name,leader:t.leader?.name,hackathon:t.hackathonId?.title,createdAt:i.createdAt}))));
  }catch(e){next(e)}
 };
@@ -302,4 +299,31 @@ const respondInvitation=async(req,res,next)=>{
   res.json({message:action==='accept'?'Invitation accepted':'Invitation rejected'});
  }catch(e){next(e)}
 };
-module.exports = { getInvitations, respondInvitation, createTeam, getTeams, getTeamById, requestToJoin, handleJoinRequest, getChatHistory, inviteToTeam };
+const leaveTeam=async(req,res,next)=>{
+ try{
+  const t=await Team.findOne({_id:req.params.id,members:req.user._id});
+  if(!t)return res.status(404).json({message:'Team membership not found'});
+  const leader=String(t.leader)===String(req.user._id);
+  if(leader&&t.members.length>1)return res.status(409).json({message:'Transfer leadership before leaving'});
+  const filter={_id:t._id,members:req.user._id,leader:t.leader};
+  const update={$pull:{members:req.user._id}};
+  if(leader){filter.$expr={$eq:[{$size:'$members'},1]};update.$set={isOpen:false,archivedAt:new Date()};}
+  const result=await Team.updateOne(filter,update);
+  if(!result.modifiedCount)return res.status(409).json({message:'Team membership changed'});
+  await User.updateOne({_id:req.user._id},{$pull:{teams:t._id}});
+  if(leader)await Hackathon.updateOne({_id:t.hackathonId},{$pull:{teams:t._id}});
+  await require('mongoose').model('Task').updateMany({team:t._id,assignee:req.user._id},{$set:{assignee:null}});
+  getIO().in('user_'+req.user.id).socketsLeave(t.id);
+  res.json({message:leader?'Team archived':'Team left'});
+ }catch(e){next(e)}
+};
+const transferLeadership=async(req,res,next)=>{
+ try{
+  const {userId}=req.body;
+  if(typeof userId!=='string'||userId===String(req.user._id)||!require('mongoose').isValidObjectId(userId))return res.status(400).json({message:'Choose another team member'});
+  const result=await Team.updateOne({_id:req.params.id,leader:req.user._id,members:{$all:[req.user._id,userId]},archivedAt:null},{$set:{leader:userId}});
+  if(!result.modifiedCount)return res.status(403).json({message:'Only the current leader can transfer to a member'});
+  res.json({message:'Leadership transferred'});
+ }catch(e){next(e)}
+};
+module.exports = { leaveTeam, transferLeadership, getInvitations, respondInvitation, createTeam, getTeams, getTeamById, requestToJoin, handleJoinRequest, getChatHistory, inviteToTeam };

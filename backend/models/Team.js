@@ -75,6 +75,7 @@ const teamSchema = new mongoose.Schema(
         },
       },
     ],
+    archivedAt: {type:Date,default:null},
     isOpen: {
       type: Boolean,
       default: true, // Open to new members
@@ -83,4 +84,5 @@ const teamSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+teamSchema.index({hackathonId:1,members:1},{unique:true,partialFilterExpression:{'members.0':{$exists:true}}});
 module.exports = mongoose.model('Team', teamSchema);

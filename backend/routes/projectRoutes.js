@@ -32,7 +32,7 @@ router.post('/',wrap(async(req,res)=>{
  if(!validList(techStack)||!validList(tags)||!validUrl(githubUrl)||!validUrl(demoUrl))return res.status(400).json({message:'Invalid tags or links'});
  let team;
  if(teamId){
- team=await Team.findOne({_id:teamId,$or:[{members:req.user._id},{leader:req.user._id}]});
+ team=await Team.findOne({_id:teamId,members:req.user._id,archivedAt:null});
  if(!team)return res.status(403).json({message:'Team membership required'});
  }
  const project=await Project.create({title,description,techStack,tags,githubUrl,demoUrl,team:team?._id,hackathon:team?.hackathonId,createdBy:req.user._id});

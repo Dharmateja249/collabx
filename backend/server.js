@@ -76,7 +76,7 @@ io.use(async (socket, next) => {
 });
 io.on('connection', (socket) => {
   const user = socket.data.user;
-  const membership = teamId => ({ _id: teamId, $or: [{ members: user._id }, { leader: user._id }] });
+  const membership = teamId => ({ _id: teamId, members:user._id,archivedAt:null });
   socket.join('user_' + user.id);
   socket.join('session_'+socket.data.sessionId);
   const expiry=setTimeout(()=>socket.disconnect(true),Math.max(0,socket.data.expiresAt-Date.now()));
@@ -118,6 +118,7 @@ async function start() {
   if (!process.env.JWT_SECRET || !process.env.MONGO_URI) throw new Error('JWT_SECRET and MONGO_URI are required');
   if(process.env.NODE_ENV==='production'&&Buffer.byteLength(process.env.JWT_SECRET)<32)throw new Error('Production JWT_SECRET must be at least 32 bytes');
   await connectDB();
+  await Team.init();
   server.listen(PORT, () => console.log(`CollabX listening on ${PORT}`));
 }
 start().catch(err => { console.error(err.message); process.exit(1); });

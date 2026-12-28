@@ -3,7 +3,7 @@ const router  = express.Router();
 const {
   createTeam, getTeams, getTeamById,
   requestToJoin, handleJoinRequest,
-  getChatHistory, inviteToTeam, getInvitations, respondInvitation,
+  getChatHistory, inviteToTeam, getInvitations, respondInvitation, leaveTeam, transferLeadership,
 } = require('../controllers/teamController');
 const { protect } = require('../middleware/auth');
 
@@ -17,5 +17,7 @@ router.post('/:id/request', requestToJoin);
 router.put('/:id/requests/:requestId', handleJoinRequest);
 router.get('/:id/chat', getChatHistory);
 router.post('/:id/invite', inviteToTeam);
+router.post('/:id/leave',leaveTeam);
+router.put('/:id/leader',transferLeadership);
 
 module.exports = router;

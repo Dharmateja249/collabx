@@ -19,7 +19,7 @@ export default function TeamDetail() {
   const chatEndRef              = useRef(null);
 
   const isMember = team?.members?.some(m => m._id === user?._id);
-  const isLeader = team?.leader?._id === user?._id;
+  const isLeader = isMember && team?.leader?._id === user?._id;
 
   // Load team + chat history
   useEffect(() => {
@@ -80,6 +80,14 @@ export default function TeamDetail() {
     }
   };
 
+  async function leave(){
+    if(!window.confirm(isLeader?'Archive this team and leave? Existing showcase projects are preserved.':'Leave this team?'))return;
+    try{await teamService.leave(id);navigate('/teams')}catch(e){setError(e.response?.data?.message||'Unable to leave team')}
+  }
+  async function transfer(userId){
+    if(!window.confirm('Transfer leadership to this member?'))return;
+    try{await teamService.transfer(id,userId);setTeam((await teamService.getById(id)).data);setTab('members')}catch(e){setError(e.response?.data?.message||'Unable to transfer leadership')}
+  }
   if (loading) return <div className="flex h-full items-center justify-center"><Spinner size="lg" /></div>;
   if (!team)   return <div className="p-8 text-slate-400">Team not found.</div>;
 
@@ -94,7 +102,8 @@ export default function TeamDetail() {
           <h1 className="text-2xl font-bold">{team.name}</h1>
           <p className="text-slate-400 text-sm mt-1">{team.hackathonId?.title}</p>
         </div>
-        <Badge color={team.isOpen ? 'green' : 'muted'}>{team.isOpen ? 'Recruiting' : 'Full'}</Badge>
+        {isMember&&<Button variant="danger" onClick={leave}>{isLeader&&team.members.length===1?'Archive and leave':'Leave team'}</Button>}
+        <Badge color={team.isOpen ? 'green' : 'muted'}>{team.archivedAt?'Archived':team.isOpen?'Recruiting':'Full'}</Badge>
       </div>
 
       {/* Stats */}
@@ -183,6 +192,7 @@ export default function TeamDetail() {
                   {m.skills?.map(s => <SkillTag key={s} skill={s} />)}
                 </div>
               </div>
+              {isLeader&&m._id!==user._id&&<Button variant="ghost" onClick={()=>transfer(m._id)}>Make leader</Button>}
               <Badge color={m.availability === 'available' ? 'green' : 'muted'}>{m.availability}</Badge>
             </Card>
           ))}
