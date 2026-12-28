@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // All requests go to /api/* — the "proxy" field in package.json forwards to backend
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: process.env.REACT_APP_API_URL || '/api',
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -10,7 +10,7 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !/\/auth\/(login|register)$/.test(error.config?.url || '')) {
       localStorage.removeItem('collabx_token');
       delete api.defaults.headers.common['Authorization'];
       window.location.href = '/login';
