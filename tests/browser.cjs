@@ -46,6 +46,9 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByRole('button',{name:'Add Task',exact:true}).click();
   await page.getByText('Shared browser task',{exact:true}).waitFor();
   await page.reload();await page.getByText('Shared browser task',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'List',exact:true}).click();await page.getByRole('table').waitFor();
+  await page.getByRole('textbox',{name:'Search tasks'}).fill('does not exist');await page.getByText('No matching tasks').waitFor();await page.getByRole('button',{name:'Clear task search'}).click();
+  await page.getByRole('button',{name:'Board',exact:true}).click();await page.getByText('Shared browser task',{exact:true}).waitFor();
   await page.screenshot({path:'browser-artifacts/tasks-desktop.png',animations:'disabled'});
   await page.goto(origin+'/workspace');await page.getByText('Shared browser task',{exact:true}).waitFor();
   await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/dashboard-desktop.png',animations:'disabled',fullPage:true});
@@ -57,7 +60,7 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.goto(origin+'/login');await peer.getByLabel('Email').fill(b.email);await peer.getByLabel('Password').fill(password);
   await peer.getByRole('button',{name:/Sign In/}).click();await peer.waitForURL('**/dashboard');await peer.getByText('Active memberships',{exact:true}).waitFor();await peer.screenshot({path:'browser-artifacts/dashboard-mobile.png',animations:'disabled'});
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
-  await peer.getByRole('link',{name:'Invitations'}).click();
+  await peer.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Invitations',exact:true}).click();
   await peer.getByRole('heading',{name:'Invitations'}).waitFor();
   await peer.getByRole('link',{name:'View team'}).click();
   await peer.getByText('Join the team to access team chat.').waitFor();
