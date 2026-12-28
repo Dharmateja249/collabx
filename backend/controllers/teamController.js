@@ -2,6 +2,22 @@ const Team      = require('../models/Team');
 const getIO     = () => require('../server').io;
 const Hackathon = require('../models/Hackathon');
 const User      = require('../models/User');
+const reservedSeats = (max, except) => ({
+  $lt: [
+    { $add: [
+      { $size: '$members' },
+      { $size: { $filter: {
+        input: { $ifNull: ['$invitations', []] },
+        as: 'reservation',
+        cond: { $and: [
+          { $eq: ['$reservation.status', 'pending'] },
+          ...(except ? [{ $ne: ['$reservation.user', except] }] : [])
+        ] }
+      } } }
+    ] },
+    max
+  ]
+});
 
 // @desc  Create a team for a hackathon
 // @route POST /api/teams
@@ -176,11 +192,12 @@ const handleJoinRequest = async (req, res, next) => {
       }
 
       filter.isOpen=true;
-      filter.$expr={$lt:[{$size:'$members'},hackathon.teamSize.max]};
+      filter.$expr=reservedSeats(hackathon.teamSize.max,request.user);
+      update.$set['invitations.$[reservation].status']='accepted';
       update.$addToSet={members:request.user};
     }
-    const result=await Team.updateOne(filter,update);
-    if(!result.modifiedCount)return res.status(409).json({message:'Request already resolved or team is full'});
+    const result=await Team.updateOne(filter,update,action==='accept'?{arrayFilters:[{'reservation.user':request.user,'reservation.status':'pending'}]}:{});
+    if(!result.modifiedCount)return res.status(409).json({message:'Request resolved or all seats occupied or reserved'});
     if(action==='accept')await User.findByIdAndUpdate(request.user,{$addToSet:{teams:team._id}});
 
     // Emit socket notification to requester
@@ -250,8 +267,8 @@ const inviteToTeam = async (req, res, next) => {
     if(!hackathon || !hackathon.participants.some(id=>String(id)===String(userId)))return res.status(409).json({message:'Invitee must join the hackathon first'});
     if(await Team.exists({hackathonId:team.hackathonId,members:userId}))return res.status(409).json({message:'Invitee already belongs to a team'});
     if(team.members.length>=hackathon.teamSize.max)return res.status(409).json({message:'Team is full'});
-    const updated=await Team.updateOne({_id:team._id,leader:req.user._id,isOpen:true,invitations:{$not:{$elemMatch:{user:userId,status:'pending'}}}},{$push:{invitations:{user:userId}}});
-    if(!updated.modifiedCount)return res.status(409).json({message:'Invitation already pending or team closed'});
+    const updated=await Team.updateOne({_id:team._id,leader:req.user._id,isOpen:true,archivedAt:null,members:{$ne:userId},$expr:reservedSeats(hackathon.teamSize.max),invitations:{$not:{$elemMatch:{user:userId,status:'pending'}}}},{$push:{invitations:{user:userId}}});
+    if(!updated.modifiedCount)return res.status(409).json({message:'Invitation already pending, team closed, or all seats reserved'});
     // Emit socket invite notification to the user
     try {
       const io = getIO();
@@ -290,7 +307,7 @@ const respondInvitation=async(req,res,next)=>{
   if(action==='accept'){
    const h=await Hackathon.findOne({_id:team.hackathonId,participants:req.user._id});
    if(!h||!team.isOpen||await Team.exists({hackathonId:team.hackathonId,members:req.user._id}))return res.status(409).json({message:'You are no longer eligible to join'});
-   filter.isOpen=true;filter.$expr={$lt:[{$size:'$members'},h.teamSize.max]};
+   filter.isOpen=true;filter.$expr=reservedSeats(h.teamSize.max,req.user._id);
    update.$addToSet={members:req.user._id};
   }
   const result=await Team.updateOne(filter,update);
