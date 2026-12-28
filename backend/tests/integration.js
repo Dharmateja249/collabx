@@ -33,6 +33,17 @@ async function main(){
  assert.equal(moved.status,'review');
  await call('/tasks/'+t._id+'/'+task.id,'DELETE',undefined,a.token);
  assert.equal((await call('/tasks/'+t._id,'GET',undefined,b.token)).length,0);
+ const c=await call('/auth/register','POST',{name:'CI Invitee',email:'ci-invitee@collabx.dev',password},null,201);
+ await call('/hackathons/'+h._id+'/join','POST',{},c.token);
+ await call('/teams/'+t._id+'/invite','POST',{userId:c._id},b.token,403);
+ await call('/teams/'+t._id+'/invite','POST',{userId:c._id},a.token);
+ await call('/teams/'+t._id+'/invite','POST',{userId:c._id},a.token,409);
+ const invitations=await call('/teams/invitations','GET',undefined,c.token);
+ assert.equal(invitations.length,1);
+ await call('/teams/'+t._id+'/invitations/'+invitations[0].id,'PUT',{action:'accept'},b.token,404);
+ await call('/teams/'+t._id+'/invitations/'+invitations[0].id,'PUT',{action:'accept'},c.token);
+ await call('/teams/'+t._id+'/chat','GET',undefined,c.token);
+ assert.equal((await call('/teams/invitations','GET',undefined,c.token)).length,0);
  const p=await call('/projects','POST',{title:'CI Project',description:'Integration test',teamId:t._id},a.token,201);
  const liked=await call('/projects/'+p._id+'/like','PUT',{},b.token);
  assert.ok(liked.likes.includes(b._id));

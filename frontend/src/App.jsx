@@ -19,6 +19,7 @@ import Showcase from './pages/Showcase';
 import IdeaGenerator from './pages/IdeaGenerator';
 import AITeamRecommendation from './pages/AITeamRecommendation';
 import SkillGap from './pages/SkillGap';
+import Invitations from './pages/Invitations';
 import TaskDashboard from './pages/TaskDashboard';
 
 function App() {
@@ -44,6 +45,7 @@ function App() {
               <Route path="ideas"        element={<IdeaGenerator />} />
               <Route path="ai-team"      element={<AITeamRecommendation />} />
               <Route path="skill-gap"    element={<SkillGap />} />
+              <Route path="invitations" element={<Invitations />} />
               <Route path="tasks"        element={<TaskDashboard />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

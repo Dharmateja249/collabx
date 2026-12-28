@@ -7,6 +7,7 @@ import NotificationBell from '../common/NotificationBell';
 const NAV = [
   { to:'/dashboard',   icon:'⊞', label:'Dashboard'       },
   { to:'/hackathons',  icon:'⚡', label:'Hackathons'      },
+  { to:'/invitations', icon:'✉', label:'Invitations' },
   { to:'/teams',       icon:'◈', label:'Teams'           },
   { to:'/recommend',   icon:'✦', label:'Find Teammates'  },
   { to:'/ai-team',     icon:'🤖', label:'AI Team Builder' },

@@ -33,6 +33,8 @@ export const teamService = {
   handleRequest:  (teamId, requestId, action) =>
                     api.put(`/teams/${teamId}/requests/${requestId}`, { action }),
   getChatHistory: (id)          => api.get(`/teams/${id}/chat`),
+  invitations: () => api.get('/teams/invitations'),
+  respondInvitation: (teamId,id,action) => api.put('/teams/'+teamId+'/invitations/'+id,{action}),
   invite:         (teamId, userId) => api.post(`/teams/${teamId}/invite`, { userId }),
 };
 // ── Projects ─────────────────────────────────────────────────────────────────
