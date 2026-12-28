@@ -13,7 +13,7 @@ export default function Register() {
 
   const handleSubmit = async e => {
     e.preventDefault();
-    if (form.password.length < 6) { setError('Password must be at least 6 characters'); return; }
+    if (form.password.length < 8 || new TextEncoder().encode(form.password).length > 72) { setError('Password must be at least 8 characters and at most 72 UTF-8 bytes'); return; }
     setError(''); setLoading(true);
     try { await register(form.name, form.email, form.password, form.college); navigate('/portfolio'); }
     catch(err) { setError(err.response?.data?.message || 'Registration failed.'); }
@@ -44,7 +44,7 @@ export default function Register() {
             {[
               { label:'Full Name', name:'name', type:'text', placeholder:'e.g john doe', required:true },
               { label:'Email', name:'email', type:'email', placeholder:'you@example.com', required:true },
-              { label:'Password', name:'password', type:'password', placeholder:'Min 6 characters', required:true },
+              { label:'Password', name:'password', type:'password', placeholder:'Min 8 characters', required:true },
               { label:'College (optional)', name:'college', type:'text', placeholder:'e.g.MIT' },
             ].map(f => (
               <div key={f.name}>
