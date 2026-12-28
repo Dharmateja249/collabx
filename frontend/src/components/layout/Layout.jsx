@@ -6,10 +6,10 @@ import Icon,{Brand} from '../common/Icon';
 import NotificationBell from '../common/NotificationBell';
 
 const GROUPS=[
- {label:'Workspace',items:[['/dashboard','dashboard','Dashboard'],['/tasks','check','Task Dashboard'],['/workspace','board','Workspace'],['/invitations','mail','Invitations']]},
- {label:'Discover',items:[['/hackathons','calendar','Hackathons'],['/teams','users','Teams'],['/recommend','search','Find Teammates'],['/showcase','cube','Showcase']]},
- {label:'Intelligence',items:[['/ai-team','spark','AI Team Builder'],['/skill-gap','target','Skill Gap'],['/ideas','bulb','Idea Generator']]},
- {label:'Personal',items:[['/portfolio','profile','Portfolio'],['/leaderboard','trophy','Leaderboard']]}
+ {label:'Overview',items:[['/dashboard','dashboard','Dashboard']]},
+ {label:'Discover',items:[['/hackathons','calendar','Hackathons'],['/matchmaking','spark','Smart Matchmaking']]},
+ {label:'Collaborate',items:[['/teams','users','Teams'],['/workspace','board','Workspace'],['/invitations','mail','Invitations']]},
+ {label:'Personal',items:[['/portfolio','profile','Portfolio']]}
 ];
 const NAV=GROUPS.flatMap(g=>g.items.map(([to,icon,label])=>({to,icon,label,group:g.label})));
 function CommandPalette({close,navigate}){

@@ -11,16 +11,10 @@ import Hackathons from './pages/hackathons/Hackathons';
 import HackathonDetail from './pages/hackathons/HackathonDetail';
 import Teams from './pages/teams/Teams';
 import TeamDetail from './pages/teams/TeamDetail';
-import Recommend from './pages/Recommend';
+import Matchmaking from './pages/Matchmaking';
 import Portfolio from './pages/profile/Portfolio';
-import Leaderboard from './pages/Leaderboard';
 import Workspace from './pages/Workspace';
-import Showcase from './pages/Showcase';
-import IdeaGenerator from './pages/IdeaGenerator';
-import AITeamRecommendation from './pages/AITeamRecommendation';
-import SkillGap from './pages/SkillGap';
 import Invitations from './pages/Invitations';
-import TaskDashboard from './pages/TaskDashboard';
 
 function App() {
   return (
@@ -37,16 +31,17 @@ function App() {
               <Route path="hackathons/:id" element={<HackathonDetail />} />
               <Route path="teams"        element={<Teams />} />
               <Route path="teams/:id"    element={<TeamDetail />} />
-              <Route path="recommend"    element={<Recommend />} />
+              <Route path="matchmaking" element={<Matchmaking />} />
+              <Route path="recommend" element={<Navigate to="/matchmaking" replace />} />
               <Route path="portfolio"    element={<Portfolio />} />
-              <Route path="leaderboard"  element={<Leaderboard />} />
+              <Route path="leaderboard" element={<Navigate to="/dashboard" replace />} />
               <Route path="workspace"    element={<Workspace />} />
-              <Route path="showcase"     element={<Showcase />} />
-              <Route path="ideas"        element={<IdeaGenerator />} />
-              <Route path="ai-team"      element={<AITeamRecommendation />} />
-              <Route path="skill-gap"    element={<SkillGap />} />
+              <Route path="showcase" element={<Navigate to="/portfolio?tab=projects" replace />} />
+              <Route path="ideas" element={<Navigate to="/dashboard" replace />} />
+              <Route path="ai-team" element={<Navigate to="/matchmaking" replace />} />
+              <Route path="skill-gap" element={<Navigate to="/matchmaking" replace />} />
               <Route path="invitations" element={<Invitations />} />
-              <Route path="tasks"        element={<TaskDashboard />} />
+              <Route path="tasks" element={<Navigate to="/workspace" replace />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

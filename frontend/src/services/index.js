@@ -13,6 +13,7 @@ export const userService = {
   getById:     (id)     => api.get(`/users/${id}`),
   updateProfile:(data)  => api.put('/users/profile', data),
   recommend:   ()       => api.get('/users/recommend'),
+  matchmaking: params => api.get('/users/matchmaking',{params}),
 };
 
 // ── Hackathons ───────────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ export const teamService = {
 };
 // ── Projects ─────────────────────────────────────────────────────────────────
 export const projectService = {
-  getAll:    ()        => api.get('/projects'),
+  getAll:    params    => api.get('/projects',{params}),
   getById:   (id)      => api.get(`/projects/${id}`),
   create:    (data)    => api.post('/projects', data),
   like:      (id)      => api.put(`/projects/${id}/like`),
