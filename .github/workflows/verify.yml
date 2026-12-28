@@ -38,7 +38,7 @@ jobs:
           curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
       - name: Install frontend
         working-directory: frontend
-        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        run: npm install --package-lock-only && npm ci
       - name: Build frontend
         working-directory: frontend
         run: npm run build
