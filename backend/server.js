@@ -1,6 +1,8 @@
 require('dotenv').config();
 const express  = require('express');
 const http     = require('http');
+const path = require('node:path');
+const fs = require('node:fs');
 const cors     = require('cors');
 const { Server } = require('socket.io');
 
@@ -34,6 +36,15 @@ const io = new Server(server, {
 // ── Middlewares ──────────────────────────────────────────────────────────────
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:3000' }));
 app.disable('x-powered-by');
+if(process.env.TRUST_PROXY_HOPS){
+ const hops=Number(process.env.TRUST_PROXY_HOPS);
+ if(!Number.isInteger(hops)||hops<1||hops>5)throw new Error('Invalid TRUST_PROXY_HOPS');
+ app.set('trust proxy',hops);
+}
+app.use((req,res,next)=>{
+ res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});
+ next();
+});
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
@@ -91,6 +102,13 @@ io.on('connection', (socket) => {
   socket.on('leave_team', teamId => { if (typeof teamId === 'string' && mongoose.isValidObjectId(teamId)) socket.leave(teamId); });
 });
 
+app.use('/api',(req,res)=>res.status(404).json({message:'API route not found'}));
+if(process.env.SERVE_FRONTEND==='true'){
+ const build=path.resolve(__dirname,'../frontend/build');
+ if(!fs.existsSync(path.join(build,'index.html')))throw new Error('Frontend build missing');
+ app.use(express.static(build,{index:false}));
+ app.get('*',(req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(build,'index.html'));});
+}
 // ── Error Handler (must be last) ─────────────────────────────────────────────
 app.use(errorHandler);
 
@@ -98,6 +116,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 6050;
 async function start() {
   if (!process.env.JWT_SECRET || !process.env.MONGO_URI) throw new Error('JWT_SECRET and MONGO_URI are required');
+  if(process.env.NODE_ENV==='production'&&Buffer.byteLength(process.env.JWT_SECRET)<32)throw new Error('Production JWT_SECRET must be at least 32 bytes');
   await connectDB();
   server.listen(PORT, () => console.log(`CollabX listening on ${PORT}`));
 }

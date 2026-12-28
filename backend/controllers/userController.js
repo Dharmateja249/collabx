@@ -6,7 +6,8 @@ const getAllUsers = async (req, res, next) => {
     const filter = {};
     if(req.query.skill!==undefined){
       if(typeof req.query.skill!=='string'||req.query.skill.length>80)return res.status(400).json({message:'Invalid skill filter'});
-      filter.skills={$in:[new RegExp(req.query.skill.replace(/[.*+?^${}()|[\]\\]/g,'\\if (req.query.skill) filter.skills = { $in: [new RegExp(req.query.skill, 'i')] };'),'i')]};
+      const literal=Array.from(req.query.skill,c=>'.*+?^$(){}[]|'.includes(c)||c===String.fromCharCode(92)?String.fromCharCode(92)+c:c).join('');
+      filter.skills={$in:[new RegExp(literal,'i')]};
     }
     if(['available','busy','open-to-offers'].includes(req.query.availability))filter.availability=req.query.availability;
     const users = await User.find(filter).select('-password -email').limit(200);

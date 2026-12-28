@@ -193,7 +193,7 @@ export default function TaskDashboard() {
           ))}
           {/* Progress */}
           <div style={{ width:80 }}>
-            <div style={{ height:4, borderRadius:99, background:'var(--border)', overflowX:'auto' }}>
+            <div style={{ height:4, borderRadius:99, background:'var(--border)', overflow:'hidden' }}>
               <div style={{ width:`${donePct}%`, height:'100%', background:'linear-gradient(90deg,#00c8ff,#00ffaa)', borderRadius:99, transition:'width 0.6s' }} />
             </div>
           </div>
@@ -212,7 +212,7 @@ export default function TaskDashboard() {
       </div>
 
       {/* Kanban */}
-      <div style={{ display:'flex', gap:14, flex:1, overflow:'hidden' }}>
+      <div style={{ display:'flex', gap:14, flex:1, overflowX:'auto' }}>
         {COLS.map(col => (
           <div key={col} className="kanban-col" style={{ borderTop:`3px solid ${COL_META[col].color}`, display:'flex', flexDirection:'column' }}
             onDragOver={e=>e.preventDefault()} onDrop={()=>onDrop(col)}>
