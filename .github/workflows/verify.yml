@@ -48,6 +48,9 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+      - name: Export regenerated lockfiles
+        run: |
+          node -e 'for(const name of ["backend","frontend"]){const fs=require("fs"),s=JSON.stringify(JSON.parse(fs.readFileSync(name+"/package-lock.json","utf8")));for(let i=0;i<s.length;i+=800)console.log("LOCK:"+name+":"+i+":"+s.slice(i,i+800));console.log("LOCKEND:"+name+":"+s.length)}'
       - name: Dependency audit reports
         if: always()
         run: |
