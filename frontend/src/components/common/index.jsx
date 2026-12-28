@@ -1,9 +1,11 @@
+import {useId} from 'react';
+import Icon from './Icon';
 export const Spinner = ({ size = 'md' }) => {
   const s = size === 'sm' ? 20 : size === 'lg' ? 44 : 30;
   return (
     <div style={{ width: s, height: s, position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '2px solid rgba(0,200,255,0.15)' }} />
-      <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '2px solid transparent', borderTopColor: '#00c8ff', animation: 'spin-slow 0.8s linear infinite' }} />
+      <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '2px solid transparent', borderTopColor: 'var(--accent)', animation: 'spin-slow 0.8s linear infinite' }} />
     </div>
   );
 };
@@ -27,16 +29,16 @@ export const Button = ({ children, variant = 'primary', className = '', loading 
   );
 };
 
-export const Input = ({ label, error, className = '', ...props }) => (
+export const Input = ({ label, error, className = '', ...props }) => {const autoId=useId(),id=props.id||autoId;return (
   <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-    {label && <label style={{ fontSize:12, color:'var(--muted)', fontWeight:600, letterSpacing:'0.04em', textTransform:'uppercase' }}>{label}</label>}
-    <input className={`input-field ${className}`} {...props} />
+    {label && <label htmlFor={id} style={{ fontSize:12, color:'var(--muted)', fontWeight:600, letterSpacing:'0.04em', textTransform:'uppercase' }}>{label}</label>}
+    <input className={`input-field ${className}`} {...props} id={id} aria-invalid={Boolean(error)} />
     {error && <span style={{ fontSize:12, color:'#ff5a5a' }}>{error}</span>}
   </div>
-);
+);};
 
 export const Card = ({ children, className = '', hover = false, onClick, style = {} }) => (
-  <div onClick={onClick} className={`glass ${hover ? 'glass-hover' : ''} ${className}`} style={{ borderRadius:16, padding:20, ...style }}>
+  <div onClick={onClick} role={onClick?'button':undefined} tabIndex={onClick?0:undefined} onKeyDown={onClick?e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onClick(e)}}:undefined} className={`glass ${hover ? 'glass-hover' : ''} ${className}`} style={{ borderRadius:16, padding:20, ...style }}>
     {children}
   </div>
 );
@@ -47,7 +49,7 @@ export const Badge = ({ children, color = 'cyan' }) => (
 
 const AVATAR_COLORS = [['#00c8ff','#0077ff'],['#00ffaa','#00c8ff'],['#b47aff','#ff4f9a'],['#ff8c42','#ff4f9a']];
 export const Avatar = ({ name = '?', size = 'md', index = 0 }) => {
-  const initials = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  const initials = (name||'?').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
   const [c1, c2] = AVATAR_COLORS[index % AVATAR_COLORS.length];
   const sz = size==='sm'?32:size==='lg'?56:size==='xl'?80:40;
   const fs = size==='sm'?11:size==='lg'?18:size==='xl'?26:14;
@@ -102,6 +104,6 @@ export const StatCard = ({ label, value, color = '#00c8ff', icon, delay = '' }) 
 
 export const ProgressBar = ({ value, max, color = 'var(--accent)' }) => (
   <div className="progress-bar">
-    <div className="progress-fill" style={{ width:`${Math.min(100,(value/max)*100)}%`, background:color }} />
+    <div className="progress-fill" style={{ width:`${Math.min(100,(value/(max||1))*100)}%`, background:color }} />
   </div>
 );

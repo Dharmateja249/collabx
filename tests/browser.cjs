@@ -16,6 +16,7 @@ async function api(path,method='GET',body,token,expected=200){
  const errors=[];for(const p of [page,peer])p.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(origin+'/tasks');await page.waitForURL('**/login');
+  await page.getByRole('heading',{name:'Welcome back.'}).waitFor();await page.screenshot({path:'browser-artifacts/login-desktop.png',animations:'disabled'});
   await page.getByRole('link',{name:'Create account'}).click();
   await page.getByLabel('Full Name').fill('Browser Leader');
   await page.getByLabel('Email').fill('browser-leader@collabx.dev');
@@ -47,11 +48,14 @@ async function api(path,method='GET',body,token,expected=200){
   await page.reload();await page.getByText('Shared browser task',{exact:true}).waitFor();
   await page.screenshot({path:'browser-artifacts/tasks-desktop.png',animations:'disabled'});
   await page.goto(origin+'/workspace');await page.getByText('Shared browser task',{exact:true}).waitFor();
+  await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/dashboard-desktop.png',animations:'disabled',fullPage:true});
+  await page.keyboard.press('Control+k');await page.getByRole('dialog',{name:'Quick navigation'}).waitFor();await page.getByRole('textbox',{name:'Search pages and tools'}).fill('showcase');await page.keyboard.press('Enter');await page.waitForURL('**/showcase');
+  await page.getByRole('button',{name:'Toggle color theme'}).click();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/dashboard-light.png',animations:'disabled'});await page.getByRole('button',{name:'Toggle color theme'}).click();
   const b=await api('/auth/register','POST',{name:'Browser Peer',email:'browser-peer@collabx.dev',password},null,201);
   await api('/hackathons/'+h._id+'/join','POST',{},b.token);
   await api('/teams/'+t._id+'/invite','POST',{userId:b._id},token);
   await peer.goto(origin+'/login');await peer.getByLabel('Email').fill(b.email);await peer.getByLabel('Password').fill(password);
-  await peer.getByRole('button',{name:/Sign In/}).click();await peer.waitForURL('**/dashboard');
+  await peer.getByRole('button',{name:/Sign In/}).click();await peer.waitForURL('**/dashboard');await peer.getByText('Active memberships',{exact:true}).waitFor();await peer.screenshot({path:'browser-artifacts/dashboard-mobile.png',animations:'disabled'});
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
   await peer.getByRole('link',{name:'Invitations'}).click();
   await peer.getByRole('heading',{name:'Invitations'}).waitFor();
