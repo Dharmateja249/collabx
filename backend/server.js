@@ -42,6 +42,7 @@ app.use('/api/users',      userRoutes);
 app.use('/api/hackathons', hackathonRoutes);
 app.use('/api/teams',      teamRoutes);
 app.use('/api/projects', require('./routes/projectRoutes'));
+app.use('/api/tasks', require('./routes/taskRoutes'));
 
 // Health check
 app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date() }));
