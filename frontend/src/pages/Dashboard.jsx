@@ -1,148 +1,49 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { hackathonService, teamService } from '../services';
-import { Card, StatCard, Badge, SkillTag, Spinner, EmptyState, ProgressBar } from '../components/common';
+import {useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {useAuth} from '../context/AuthContext';
+import {hackathonService,teamService} from '../services';
+import api from '../services/api';
+import {Avatar,SkillTag} from '../components/common';
+import Icon from '../components/common/Icon';
 
-export default function Dashboard() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [hackathons, setHackathons] = useState([]);
-  const [myTeams, setMyTeams] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([hackathonService.getAll(), teamService.getAll()])
-      .then(([hRes, tRes]) => {
-        setHackathons(hRes.data.slice(0, 4));
-        setMyTeams(tRes.data.filter(t => t.members?.some(m => m._id === user?._id)).slice(0, 3));
-      })
-      .finally(() => setLoading(false));
-  }, [user]);
-
-  if (loading) return (
-    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh' }}>
-      <Spinner size="lg" />
-    </div>
-  );
-
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-
-  return (
-    <div style={{ padding:'36px 40px', maxWidth:1100 }}>
-      {/* Hero */}
-      <div className="anim-fade-up" style={{ marginBottom:32, position:'relative' }}>
-        <div style={{ fontSize:12, color:'var(--muted)', letterSpacing:'0.12em', textTransform:'uppercase', marginBottom:6 }}>{greeting} ✦</div>
-        <h1 style={{ fontSize:34, fontWeight:900, letterSpacing:'-0.03em', lineHeight:1.1 }}>
-          Hey, <span className="grad-text">{user?.name?.split(' ')[0]}</span> 👋
-        </h1>
-        <p style={{ color:'var(--muted)', fontSize:15, marginTop:8 }}>
-          {user?.skills?.length > 0
-            ? `You have ${user.skills.length} skills listed · ${hackathons.length} hackathons available`
-            : 'Complete your profile to unlock teammate recommendations.'}
-        </p>
-      </div>
-
-      {/* Stats */}
-      <div className="dashboard-stats" style={{ display:'flex', gap:14, marginBottom:32 }}>
-        <StatCard label="Hackathons" value={user?.hackathonsParticipated?.length || 0} color="#00c8ff" icon="⚡" delay="d1" />
-        <StatCard label="Teams" value={user?.teams?.length || 0} color="#00ffaa" icon="◈" delay="d2" />
-        <StatCard label="Skills" value={user?.skills?.length || 0} color="#b47aff" icon="◉" delay="d3" />
-        <StatCard label="Status" value={user?.availability || '—'} color="#ff8c42" icon="●" delay="d4" />
-      </div>
-
-      <div className="dashboard-grid" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24 }}>
-        {/* Hackathons */}
-        <div>
-          <div className="anim-fade-up d2" style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-            <h2 style={{ fontSize:14, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--muted)' }}>Upcoming Hackathons</h2>
-            <button onClick={() => navigate('/hackathons')} style={{ fontSize:12, color:'var(--accent)', background:'none', border:'none', cursor:'pointer', fontFamily:'Outfit' }}>View all →</button>
-          </div>
-          <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-            {hackathons.length === 0
-              ? <EmptyState icon="⚡" title="No hackathons yet" />
-              : hackathons.map((h, i) => {
-                const colors = ['#00c8ff','#00ffaa','#b47aff','#ff8c42'];
-                return (
-                  <div key={h._id} className={`glass glass-hover anim-fade-up d${i+2}`} onClick={() => navigate(`/hackathons/${h._id}`)}
-                    style={{ borderRadius:14, padding:'14px 18px', display:'flex', alignItems:'center', gap:14 }}>
-                    <div style={{ width:3, height:40, borderRadius:4, background:colors[i%4], flexShrink:0 }} />
-                    <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontWeight:700, fontSize:14, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{h.title}</div>
-                      <div style={{ fontSize:12, color:'var(--muted)', marginTop:2 }}>{h.themes?.slice(0,2).join(', ') || 'General'}</div>
-                    </div>
-                    <div style={{ fontSize:10, color:'var(--muted)', whiteSpace:'nowrap' }}>
-                      {new Date(h.startDate).toLocaleDateString('en-IN',{month:'short',day:'numeric'})}
-                    </div>
-                  </div>
-                );
-              })
-            }
-          </div>
-        </div>
-
-        {/* Right column */}
-        <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-          {/* Skills */}
-          <div>
-            <div className="anim-fade-up d3" style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <h2 style={{ fontSize:14, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--muted)' }}>Your Skills</h2>
-              <button onClick={() => navigate('/portfolio')} style={{ fontSize:12, color:'var(--accent)', background:'none', border:'none', cursor:'pointer', fontFamily:'Outfit' }}>Edit →</button>
-            </div>
-            <div className="glass anim-fade-up d3" style={{ borderRadius:14, padding:18 }}>
-              {user?.skills?.length > 0
-                ? <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                    {user.skills.map(s => <SkillTag key={s} skill={s} />)}
-                  </div>
-                : <EmptyState icon="🛠️" title="No skills yet" subtitle="Add skills in your portfolio" />
-              }
-            </div>
-          </div>
-
-          {/* Teams */}
-          <div>
-            <div className="anim-fade-up d4" style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <h2 style={{ fontSize:14, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--muted)' }}>Your Teams</h2>
-              <button onClick={() => navigate('/teams')} style={{ fontSize:12, color:'var(--accent)', background:'none', border:'none', cursor:'pointer', fontFamily:'Outfit' }}>View all →</button>
-            </div>
-            <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-              {myTeams.length === 0
-                ? <div className="glass anim-fade-up d4" style={{ borderRadius:14 }}><EmptyState icon="◈" title="No teams yet" subtitle="Join a hackathon and form a team" /></div>
-                : myTeams.map((t, i) => (
-                    <div key={t._id} className={`glass glass-hover anim-fade-up d${i+4}`} onClick={() => navigate(`/teams/${t._id}`)} style={{ borderRadius:14, padding:'14px 18px' }}>
-                      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:10 }}>
-                        <div>
-                          <div style={{ fontWeight:700, fontSize:14 }}>{t.name}</div>
-                          <div style={{ fontSize:12, color:'var(--muted)', marginTop:2 }}>{t.hackathonId?.title}</div>
-                        </div>
-                        <span className={`badge ${t.isOpen ? 'badge-green' : 'badge-muted'}`}>{t.isOpen ? 'Open' : 'Full'}</span>
-                      </div>
-                      <ProgressBar value={t.members?.length || 0} max={t.hackathonId?.teamSize?.max || 5} />
-                      <div style={{ fontSize:11, color:'var(--muted)', marginTop:6 }}>{t.members?.length}/{t.hackathonId?.teamSize?.max || 5} members</div>
-                    </div>
-                  ))
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick actions */}
-      <div className="anim-fade-up d5 dashboard-actions" style={{ marginTop:28, display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12 }}>
-        {[
-          { icon:'⚡', label:'Browse Hackathons', to:'/hackathons', color:'#00c8ff' },
-          { icon:'✦', label:'Find Teammates', to:'/recommend', color:'#00ffaa' },
-          { icon:'◧', label:'My Workspace', to:'/workspace', color:'#b47aff' },
-          { icon:'▲', label:'Leaderboard', to:'/leaderboard', color:'#ff8c42' },
-        ].map(a => (
-          <div key={a.to} className="glass glass-hover" onClick={() => navigate(a.to)}
-            style={{ borderRadius:14, padding:'16px 18px', display:'flex', alignItems:'center', gap:12 }}>
-            <div style={{ width:36, height:36, borderRadius:10, background:`${a.color}18`, border:`1px solid ${a.color}33`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>{a.icon}</div>
-            <span style={{ fontSize:13, fontWeight:600 }}>{a.label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+const dateLabel=d=>new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const future=h=>new Date(h.endDate)>=new Date(new Date().setHours(0,0,0,0));
+const priority={high:'High priority',medium:'Medium priority',low:'Low priority'};
+function Panel({title,description,to,action,children,className=''}){return <section className={'cx-panel '+className}><header><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{to&&<Link className="cx-text-link" to={to}>{action||'View all'}<Icon name="arrow" size={15}/></Link>}</header>{children}</section>}
+function Empty({icon,title,detail,to,action}){return <div className="cx-dash-empty"><span><Icon name={icon} size={23}/></span><strong>{title}</strong><p>{detail}</p>{to&&<Link className="cx-text-link" to={to}>{action}<Icon name="arrow" size={14}/></Link>}</div>}
+function Metric({icon,label,value,detail,to,tone}){return <Link to={to} className="cx-metric"><div><span className={'cx-metric-icon '+tone}><Icon name={icon} size={20}/></span><Icon name="chevron" size={15}/></div><span>{label}</span><strong>{value}</strong><small>{detail}</small></Link>}
+export default function Dashboard(){
+ const {user}=useAuth();
+ const [data,setData]=useState({hackathons:[],teams:[],tasks:[],invites:[],failed:[]}),[loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0);
+ useEffect(()=>{
+  let live=true;setLoading(true);
+  (async()=>{
+   const result=await Promise.allSettled([hackathonService.getAll(),teamService.getAll(),teamService.invitations()]);
+   const get=i=>result[i].status==='fulfilled'?result[i].value.data:[];
+   const teams=get(1).filter(t=>t.members?.some(m=>m._id===user?._id));
+   const taskResults=await Promise.allSettled(teams.map(t=>api.get('/tasks/'+t._id)));
+   if(!live)return;
+   setData({hackathons:get(0),teams,invites:get(2),tasks:taskResults.flatMap((x,i)=>x.status==='fulfilled'?x.value.data.map(t=>({...t,teamName:teams[i].name})):[]),failed:[...result,...taskResults].filter(x=>x.status==='rejected')});
+   setLoading(false);
+  })();return()=>{live=false};
+ },[user?._id,refresh]);
+ const upcoming=data.hackathons.filter(future).sort((a,b)=>new Date(a.startDate)-new Date(b.startDate));
+ const complete=data.tasks.filter(t=>t.status==='done').length,total=data.tasks.length,percent=total?Math.round(complete/total*100):0;
+ const assigned=data.tasks.filter(t=>t.assignee===user?._id&&t.status!=='done').sort((a,b)=>(a.dueDate?new Date(a.dueDate).getTime():Infinity)-(b.dueDate?new Date(b.dueDate).getTime():Infinity));
+ const profile=[user?.bio,user?.college,user?.skills?.length,user?.interests?.length,user?.github||user?.linkedin||user?.portfolio];
+ const profileScore=profile.filter(Boolean).length*20;
+ const hour=new Date().getHours(),greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+ return <div className="cx-dashboard">
+  <div className="cx-dashboard-heading"><div><div className="cx-overline"><span className="cx-live-dot"/> YOUR WORKSPACE</div><h1>{greeting}, {user?.name?.split(' ')[0]||'builder'}<span>.</span></h1><p>Here's what's happening across your projects and teams.</p></div><div className="cx-dashboard-date"><Icon name="calendar" size={17}/>{new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long'})}<button className="cx-icon-button" aria-label="Refresh dashboard" disabled={loading} onClick={()=>setRefresh(v=>v+1)}><Icon name="refresh" size={17}/></button></div></div>
+  <section className="cx-hero"><div className="cx-hero-grid"/><div className="cx-hero-orbit"><span/><span/><span/><span/></div><div className="cx-hero-content"><div className="cx-hero-pill"><Icon name="spark" size={15}/> YOUR NEXT BIG IDEA STARTS HERE</div><h2>Great things<br/>are built <em>together.</em></h2><p>Find your people, join the right hackathon, and turn ambitious ideas into something real.</p><div className="cx-hero-actions"><Link className="cx-hero-primary" to="/hackathons">Explore hackathons <Icon name="arrow" size={17}/></Link><Link className="cx-hero-secondary" to="/recommend"><Icon name="users" size={17}/> Find teammates</Link></div></div><div className="cx-hero-art" aria-hidden="true"><svg viewBox="0 0 340 245" fill="none"><g stroke="#a9a2ff" strokeOpacity=".38"><ellipse cx="177" cy="119" rx="138" ry="65" transform="rotate(-25 177 119)"/><ellipse cx="177" cy="119" rx="138" ry="65" transform="rotate(25 177 119)"/><circle cx="177" cy="119" r="83" strokeDasharray="3 7"/></g><g stroke="#d3ccff" strokeWidth="1.4"><path d="m177 56 57 32v65l-57 33-57-33V88z" fill="#302759"/><path d="m120 88 57 33 57-33M177 121v65"/><path d="m145 73 57 33v31l-25 15-25-15v-31l57-33" opacity=".55"/></g><g fill="#bcb2ff"><circle cx="58" cy="126" r="5"/><circle cx="283" cy="63" r="6"/><circle cx="253" cy="194" r="4"/><circle cx="102" cy="45" r="3"/></g><g fill="#efeaff"><path d="M280 115h16v2h-16zM287 108h2v16h-2z"/><path d="M66 188h12v2H66zM71 183h2v12h-2z"/></g></svg><span className="cx-art-tag one"><Icon name="users" size={16}/> Collaborate</span><span className="cx-art-tag two"><Icon name="check" size={16}/> Ship ideas</span></div></section>
+  {data.failed.length>0&&<div className="cx-inline-warning" role="alert">Some workspace data could not be loaded. <button onClick={()=>setRefresh(v=>v+1)}>Try again</button></div>}
+  <div className="cx-metrics">{loading?Array.from({length:4},(_,i)=><div key={i} className="cx-metric cx-skeleton" aria-hidden="true"/>):<><Metric icon="users" label="Your teams" value={data.teams.length} detail="Active memberships" to="/teams" tone="violet"/><Metric icon="calendar" label="Upcoming events" value={upcoming.length} detail="Available hackathons" to="/hackathons" tone="blue"/><Metric icon="check" label="Tasks completed" value={complete+'/'+total} detail="Across your team boards" to="/tasks" tone="green"/><Metric icon="mail" label="Invitations" value={data.invites.length} detail="Awaiting your response" to="/invitations" tone="orange"/></>}</div>
+  <div className="cx-dashboard-grid">
+   <Panel title="Upcoming hackathons" description="Discover your next challenge" to="/hackathons"><div className="cx-event-list">{loading?<div className="cx-skeleton cx-list-skeleton"/>:upcoming.length?upcoming.slice(0,4).map(h=><Link to={'/hackathons/'+h._id} className="cx-event-row" key={h._id}><div className="cx-date-tile"><strong>{new Date(h.startDate).getDate()}</strong><small>{new Date(h.startDate).toLocaleDateString('en-IN',{month:'short'})}</small></div><div><strong>{h.title}</strong><small>{h.themes?.slice(0,2).join(' · ')||'Open innovation'} · {h.location||'Online'}</small></div><Icon name="chevron" size={17}/></Link>):<Empty icon="calendar" title="No upcoming events" detail="Explore the hackathon directory or create an event." to="/hackathons" action="Explore events"/>}</div></Panel>
+   <Panel title="Team progress" description="A live snapshot of shared tasks" to="/tasks" action="Open board"><div className="cx-progress-card"><div className="cx-ring" style={{background:'conic-gradient(var(--accent) '+percent+'%, var(--border) 0)'}}><div><strong>{loading?'–':percent+'%'}</strong><small>Complete</small></div></div><div className="cx-progress-info"><strong>{loading?'Loading tasks…':complete+' of '+total+' tasks done'}</strong><p>Keep your team moving forward.</p>{['todo','inprogress','review','done'].map((status,i)=><div className="cx-legend" key={status}><span style={{background:['#8d96a8','#7c83ed','#d39b5c','#39ad8a'][i]}}/><span>{['To do','In progress','In review','Done'][i]}</span><strong>{data.tasks.filter(t=>t.status===status).length}</strong></div>)}</div></div></Panel>
+   <Panel title="Your teams" description="Pick up where you left off" to="/teams">{data.teams.length?data.teams.slice(0,3).map(t=><Link to={'/teams/'+t._id} className="cx-team-row" key={t._id}><span className="cx-team-emblem"><Icon name="users"/></span><span><strong>{t.name}</strong><small>{t.hackathonId?.title||'Team workspace'}</small></span><div className="cx-avatar-stack">{t.members?.slice(0,3).map((m,i)=><Avatar key={m._id} name={m.name} size="sm" index={i}/>)}</div><Icon name="chevron" size={16}/></Link>):<Empty icon="users" title="Build your first team" detail="Find people who complement your skills." to="/recommend" action="Find teammates"/>}</Panel>
+   <Panel title="My priorities" description="Open tasks assigned to you" to="/tasks">{assigned.length?assigned.slice(0,4).map(t=><Link key={t.id} to="/tasks" className="cx-task-row"><span className="cx-task-circle"/><span><strong>{t.title}</strong><small>{t.teamName} · {priority[t.priority]||'Task'}</small></span>{t.dueDate&&<small>{dateLabel(t.dueDate)}</small>}<Icon name="chevron" size={15}/></Link>):<Empty icon="check" title="You're all caught up" detail="Assigned tasks will appear here." to="/tasks" action="View task board"/>}</Panel>
+  </div>
+  <section className="cx-profile-strip"><div className="cx-profile-strip-icon"><Icon name="profile" size={25}/></div><div><h2>Make your profile stand out</h2><p>Add skills, experience and links so the right teammates can find you.</p><div className="cx-profile-skills">{user?.skills?.slice(0,5).map(s=><SkillTag key={s} skill={s}/>)}</div></div><div className="cx-profile-progress"><span>Profile checklist <strong>{profileScore}%</strong></span><div className="progress-bar"><div className="progress-fill" style={{width:profileScore+'%'}}/></div><Link className="btn-ghost" to="/portfolio">Edit portfolio <Icon name="arrow" size={16}/></Link></div></section>
+ </div>
 }
