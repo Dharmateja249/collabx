@@ -17,16 +17,16 @@ export const NotificationProvider = ({ children }) => {
     if (!user) return;
 
     // Connect socket
-    const socket = io(process.env.REACT_APP_SOCKET_URL || 'http://localhost:6050', { auth: { token: localStorage.getItem('collabx_token') } });
+    const socket = io(process.env.REACT_APP_SOCKET_URL || window.location.origin, { auth: { token: localStorage.getItem('collabx_token') } });
     socketRef.current = socket;
 
     // Join all teams the user belongs to
-    teamService.getAll()
+    socket.on('connect',()=>teamService.getAll()
       .then(res => {
         const myTeams = res.data.filter(t => t.members?.some(m => m._id === user._id));
         myTeams.forEach(t => socket.emit('join_team', t._id));
       })
-      .catch(() => {});
+      .catch(() => {}));
 
     // Listen for messages
     socket.on('receive_message', (data) => {

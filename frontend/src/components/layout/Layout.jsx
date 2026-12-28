@@ -1,4 +1,4 @@
-import { NavLink, useNavigate, Outlet } from 'react-router-dom';
+import { NavLink, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar } from '../common';
@@ -21,6 +21,9 @@ const NAV = [
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen,setMenuOpen]=useState(false);
+  useEffect(()=>{setMenuOpen(false)},[location.pathname]);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('collabx_theme') !== 'light');
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export default function Layout() {
       document.documentElement.style.setProperty('--border','#112240');
       document.documentElement.style.setProperty('--border2','#1a3357');
       document.documentElement.style.setProperty('--text','#e8f0fe');
-      document.documentElement.style.setProperty('--muted','#4a6080');
+      document.documentElement.style.setProperty('--muted','#a0b1c9');
       localStorage.setItem('collabx_theme','dark');
     } else {
       document.documentElement.style.setProperty('--bg','#f0f4ff');
@@ -40,14 +43,15 @@ export default function Layout() {
       document.documentElement.style.setProperty('--border','#d0d8f0');
       document.documentElement.style.setProperty('--border2','#b8c4e0');
       document.documentElement.style.setProperty('--text','#0a1628');
-      document.documentElement.style.setProperty('--muted','#6b7fa0');
+      document.documentElement.style.setProperty('--muted','#4c607f');
       localStorage.setItem('collabx_theme','light');
     }
   }, [darkMode]);
 
   return (
-    <div style={{ display:'flex', height:'100vh', background:'var(--bg)', overflow:'hidden' }}>
-      <aside style={{ width:220, flexShrink:0, background: darkMode?'linear-gradient(180deg,rgba(8,13,26,0.98),rgba(4,7,15,0.99))':'linear-gradient(180deg,rgba(255,255,255,0.98),rgba(240,244,255,0.99))', borderRight:'1px solid var(--border)', display:'flex', flexDirection:'column', padding:'20px 12px', overflow:'hidden', position:'relative' }}>
+    <div className="app-shell" style={{ display:'flex', height:'100vh', background:'var(--bg)', overflow:'hidden' }}>
+      {menuOpen && <button className="nav-backdrop" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}/>}
+      <aside id="app-navigation" className={`app-sidebar ${menuOpen?'is-open':''}`} style={{ width:220, flexShrink:0, background: darkMode?'linear-gradient(180deg,rgba(8,13,26,0.98),rgba(4,7,15,0.99))':'linear-gradient(180deg,rgba(255,255,255,0.98),rgba(240,244,255,0.99))', borderRight:'1px solid var(--border)', display:'flex', flexDirection:'column', padding:'20px 12px', overflow:'hidden', position:'relative' }}>
         <div style={{ position:'absolute', top:-60, left:-60, width:200, height:200, borderRadius:'50%', background:'radial-gradient(circle,rgba(0,200,255,0.08),transparent 70%)', pointerEvents:'none' }} />
         <div style={{ padding:'0 6px', marginBottom:24 }}>
           <div style={{ fontSize:22, fontWeight:900, letterSpacing:'-0.04em', lineHeight:1 }}>
@@ -56,7 +60,7 @@ export default function Layout() {
           </div>
           <div style={{ fontSize:9, color:'var(--muted)', letterSpacing:'0.16em', textTransform:'uppercase', marginTop:3 }}>Hackathon · Team-up</div>
         </div>
-        <nav style={{ flex:1, display:'flex', flexDirection:'column', gap:2, overflowY:'auto' }}>
+        <nav aria-label="Main navigation" style={{ flex:1, display:'flex', flexDirection:'column', gap:2, overflowY:'auto' }}>
           {NAV.map(({ to, icon, label }) => (
             <NavLink key={to} to={to} className={({ isActive }) => `nav-link${isActive?' active':''}`}>
               <span style={{ fontSize:13, width:18, textAlign:'center' }}>{icon}</span>
@@ -82,9 +86,10 @@ export default function Layout() {
           </div>
         )}
       </aside>
-      <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden' }}>
+      <div className="app-content" style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden',minWidth:0 }}>
         <div style={{ height:52, borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'flex-end', padding:'0 20px', background: darkMode?'rgba(4,7,15,0.8)':'rgba(255,255,255,0.8)', backdropFilter:'blur(12px)', flexShrink:0, gap:10 }}>
-          <button onClick={()=>setDarkMode(d=>!d)} style={{ width:36, height:36, borderRadius:10, border:'1px solid var(--border2)', background:'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, transition:'all 0.2s' }} title={darkMode?'Light Mode':'Dark Mode'}>
+          <button className="mobile-menu" aria-label="Toggle navigation" aria-controls="app-navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>☰</button>
+          <button onClick={()=>setDarkMode(d=>!d)} style={{ width:36, height:36, borderRadius:10, border:'1px solid var(--border2)', background:'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, transition:'all 0.2s' }} aria-label="Toggle color theme" title={darkMode?'Light Mode':'Dark Mode'}>
             {darkMode ? '☀️' : '🌙'}
           </button>
           <NotificationBell />
@@ -95,7 +100,7 @@ export default function Layout() {
             </div>
           )}
         </div>
-        <main style={{ flex:1, overflowY:'auto' }} className="mesh-bg">
+        <main style={{ flex:1, overflowY:'auto' }} className="mesh-bg app-main">
           <Outlet />
         </main>
       </div>

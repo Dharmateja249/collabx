@@ -36,7 +36,7 @@ export default function NotificationBell() {
   return (
     <div ref={ref} style={{ position: 'relative' }}>
       {/* Bell button */}
-      <button onClick={handleOpen} style={{ position:'relative', width:36, height:36, borderRadius:10, border:'1px solid var(--border2)', background: open?'rgba(0,200,255,0.1)':'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, transition:'all 0.2s' }}>
+      <button aria-label="Notifications" aria-expanded={open} onClick={handleOpen} style={{ position:'relative', width:36, height:36, borderRadius:10, border:'1px solid var(--border2)', background: open?'rgba(0,200,255,0.1)':'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, transition:'all 0.2s' }}>
         🔔
         {unreadCount > 0 && (
           <span style={{ position:'absolute', top:-4, right:-4, minWidth:18, height:18, borderRadius:99, background:'linear-gradient(135deg,#ff4f9a,#ff8c42)', color:'white', fontSize:10, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', padding:'0 4px', fontFamily:'Outfit', animation:'pulse-glow 2s infinite' }}>
@@ -47,7 +47,7 @@ export default function NotificationBell() {
 
       {/* Dropdown */}
       {open && (
-        <div style={{ position:'absolute', top:44, right:0, width:320, background:'rgba(8,13,26,0.98)', border:'1px solid var(--border2)', borderRadius:16, overflow:'hidden', zIndex:1000, boxShadow:'0 24px 60px rgba(0,0,0,0.5)', backdropFilter:'blur(24px)' }}
+        <div style={{ position:'absolute', top:44, right:0, width:'min(320px, 85vw)', background:'var(--card)', border:'1px solid var(--border2)', borderRadius:16, overflow:'hidden', zIndex:1000, boxShadow:'0 24px 60px rgba(0,0,0,0.5)', backdropFilter:'blur(24px)' }}
           className="anim-pop">
           {/* Header */}
           <div style={{ padding:'14px 16px', borderBottom:'1px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
