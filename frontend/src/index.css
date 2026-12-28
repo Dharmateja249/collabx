@@ -236,3 +236,13 @@ a {color:var(--accent);}
  .app-main [style*="grid-template-columns: repeat(3"]{grid-template-columns:1fr!important;}
  .app-main [style*="grid-template-columns: 1fr 1fr"]{grid-template-columns:1fr!important;}
 }
+
+.task-board {scroll-snap-type:x proximity; padding-bottom:10px; align-items:stretch;}
+.task-board .kanban-col {scroll-snap-align:start;}
+.task-board .kanban-card {overflow-wrap:anywhere;}
+@media(max-width:700px){
+ .task-board .kanban-col {min-width: min(82vw,320px);flex-basis:min(82vw,320px);}
+ .task-board .kanban-card button {min-height:32px;}
+ .task-board .kanban-card {padding:12px;}
+ .task-board:focus-visible {outline-offset:-2px;}
+}

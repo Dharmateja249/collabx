@@ -99,7 +99,7 @@ export default function Workspace() {
           )}
 
           {/* Kanban board */}
-          <div style={{ display:'flex', gap:16, flex:1, overflowX:'auto' }}>
+          <div className="task-board" aria-label="Task board" tabIndex={0} style={{ display:'flex', gap:16, flex:1, overflowX:'auto' }}>
             {COLUMNS.map(col => (
               <div key={col} className="kanban-col anim-fade-up"
                 style={{ borderTop:`3px solid ${COL_META[col].color}` }}
@@ -140,10 +140,10 @@ export default function Workspace() {
                       </div>
                       <div style={{ marginTop:10, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                         <div style={{ fontSize:10, color:'var(--muted)' }}>{new Date(task.createdAt).toLocaleDateString()}</div>
-                        <div style={{ display:'flex', gap:4 }}>
+                        <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
                           {COLUMNS.filter(c=>c!==col).map(c => (
                             <button key={c} onClick={() => moveTask(col, c, task)}
-                              style={{ fontSize:9, padding:'2px 6px', borderRadius:6, border:`1px solid ${COL_META[c].color}44`, background:`${COL_META[c].color}11`, color:COL_META[c].color, cursor:'pointer', fontFamily:'Outfit' }}>
+                              style={{ fontSize:11, padding:'5px 9px', borderRadius:6, border:`1px solid ${COL_META[c].color}44`, background:`${COL_META[c].color}11`, color:COL_META[c].color, cursor:'pointer', fontFamily:'Outfit' }}>
                               → {c==='todo'?'Todo':c==='inprogress'?'Progress':c==='review'?'Review':'Done'}
                             </button>
                           ))}

@@ -10,8 +10,8 @@ async function api(path,method='GET',body,token,expected=200){
 (async()=>{
  fs.mkdirSync('browser-artifacts',{recursive:true});
  const browser=await chromium.launch({headless:true});
- const desktop=await browser.newContext({viewport:{width:1440,height:900}});
- const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const desktop=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+ const mobile=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',isMobile:true,hasTouch:true});
  const page=await desktop.newPage(), peer=await mobile.newPage();
  const errors=[];for(const p of [page,peer])p.on('pageerror',e=>errors.push(e.message));
  try{
@@ -45,7 +45,7 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByRole('button',{name:'Add Task',exact:true}).click();
   await page.getByText('Shared browser task',{exact:true}).waitFor();
   await page.reload();await page.getByText('Shared browser task',{exact:true}).waitFor();
-  await page.screenshot({path:'browser-artifacts/tasks-desktop.png'});
+  await page.screenshot({path:'browser-artifacts/tasks-desktop.png',animations:'disabled'});
   await page.goto(origin+'/workspace');await page.getByText('Shared browser task',{exact:true}).waitFor();
   const b=await api('/auth/register','POST',{name:'Browser Peer',email:'browser-peer@collabx.dev',password},null,201);
   await api('/hackathons/'+h._id+'/join','POST',{},b.token);
@@ -60,7 +60,7 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.goto(origin+'/invitations');await peer.getByRole('button',{name:'Accept',exact:true}).click();
   await peer.getByText(/No pending invitations/).waitFor();
   await peer.goto(origin+'/workspace');await peer.getByText('Shared browser task',{exact:true}).waitFor();
-  await peer.screenshot({path:'browser-artifacts/workspace-mobile.png'});
+  await peer.screenshot({path:'browser-artifacts/workspace-mobile.png',animations:'disabled'});
   await page.goto(origin+'/teams/'+t._id);await peer.goto(origin+'/teams/'+t._id);
   await page.getByPlaceholder('Message your team...').waitFor();await peer.getByPlaceholder('Message your team...').waitFor();
   for(const p of [page,peer])await p.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Send'&&!b.disabled));

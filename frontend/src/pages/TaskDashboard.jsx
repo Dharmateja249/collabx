@@ -43,7 +43,7 @@ function TaskCard({ task, members, onEdit, onDelete, onMove, col, dragStart }) {
       <div style={{ display:'flex', gap:4, marginTop:8, flexWrap:'wrap' }}>
         {COLS.filter(c=>c!==col).map(c => (
           <button key={c} onClick={() => onMove(col, c, task)}
-            style={{ fontSize:9, padding:'2px 7px', borderRadius:6, border:`1px solid ${COL_META[c].color}44`, background:`${COL_META[c].color}11`, color:COL_META[c].color, cursor:'pointer', fontFamily:'Outfit' }}>
+            style={{ fontSize:11, padding:'5px 9px', borderRadius:6, border:`1px solid ${COL_META[c].color}44`, background:`${COL_META[c].color}11`, color:COL_META[c].color, cursor:'pointer', fontFamily:'Outfit' }}>
             → {COL_META[c].label}
           </button>
         ))}
@@ -215,7 +215,7 @@ export default function TaskDashboard() {
       </div>
 
       {/* Kanban */}
-      <div style={{ display:'flex', gap:14, flex:1, overflowX:'auto' }}>
+      <div className="task-board" aria-label="Task board" tabIndex={0} style={{ display:'flex', gap:14, flex:1, overflowX:'auto' }}>
         {COLS.map(col => (
           <div key={col} className="kanban-col" style={{ borderTop:`3px solid ${COL_META[col].color}`, display:'flex', flexDirection:'column' }}
             onDragOver={e=>e.preventDefault()} onDrop={()=>onDrop(col)}>
