@@ -1,5 +1,6 @@
 const Hackathon = require('../models/Hackathon');
 const User      = require('../models/User');
+const Team = require('../models/Team');
 
 // @desc  Create a hackathon
 // @route POST /api/hackathons
@@ -12,6 +13,9 @@ const createHackathon = async (req, res, next) => {
       return res.status(400).json({ message: 'Title, description, start and end dates are required' });
     }
 
+    const start = new Date(startDate), end = new Date(endDate);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end < start) return res.status(400).json({message:'Invalid hackathon dates'});
+    if (teamSize && (!Number.isInteger(teamSize.min) || !Number.isInteger(teamSize.max) || teamSize.min < 1 || teamSize.max < teamSize.min || teamSize.max > 100)) return res.status(400).json({message:'Invalid team size'});
     const hackathon = await Hackathon.create({
       title,
       description,
@@ -80,7 +84,7 @@ const joinHackathon = async (req, res, next) => {
       return res.status(400).json({ message: 'You have already joined this hackathon' });
     }
 
-    hackathon.participants.push(req.user._id);
+    hackathon.participants.addToSet(req.user._id);
     await hackathon.save();
 
     await User.findByIdAndUpdate(req.user._id, {
@@ -101,6 +105,7 @@ const leaveHackathon = async (req, res, next) => {
     const hackathon = await Hackathon.findById(req.params.id);
     if (!hackathon) return res.status(404).json({ message: 'Hackathon not found' });
 
+    if (await Team.exists({hackathonId:hackathon._id,members:req.user._id})) return res.status(409).json({message:'Leave your team before leaving the hackathon'});
     hackathon.participants = hackathon.participants.filter(
       (p) => p.toString() !== req.user._id.toString()
     );
