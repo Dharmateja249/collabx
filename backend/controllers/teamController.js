@@ -45,7 +45,7 @@ const createTeam = async (req, res, next) => {
     await Hackathon.findByIdAndUpdate(hackathonId, { $addToSet: { teams: team._id } });
     await User.findByIdAndUpdate(req.user._id,     { $addToSet: { teams: team._id } });
 
-    await team.populate('members', 'name email skills');
+    await team.populate('members', 'name skills');
     res.status(201).json(team);
   } catch (error) {
     next(error);
@@ -59,9 +59,9 @@ const getTeams = async (req, res, next) => {
   try {
     const filter = req.query.hackathonId ? { hackathonId: req.query.hackathonId } : {};
     const teams  = await Team.find(filter).select('-chatMessages -joinRequests -invitations')
-      .populate('leader',      'name email')
-      .populate('members',     'name email skills availability')
-      .populate('hackathonId', 'title startDate endDate');
+      .populate('leader',      'name')
+      .populate('members',     'name skills availability')
+      .populate('hackathonId', 'title startDate endDate teamSize');
     res.json(teams);
   } catch (error) {
     next(error);
@@ -74,10 +74,10 @@ const getTeams = async (req, res, next) => {
 const getTeamById = async (req, res, next) => {
   try {
     const team = await Team.findById(req.params.id)
-      .populate('leader',      'name email skills')
-      .populate('members',     'name email skills availability bio')
-      .populate('hackathonId', 'title startDate endDate')
-      .populate('joinRequests.user', 'name email skills');
+      .populate('leader',      'name skills')
+      .populate('members',     'name skills availability bio')
+      .populate('hackathonId', 'title startDate endDate teamSize')
+      .populate('joinRequests.user', 'name skills');
 
     if (!team) return res.status(404).json({ message: 'Team not found' });
     const result = team.toObject();
@@ -209,7 +209,7 @@ const handleJoinRequest = async (req, res, next) => {
 const getChatHistory = async (req, res, next) => {
   try {
     const team = await Team.findById(req.params.id)
-      .populate('chatMessages.sender', 'name email');
+      .populate('chatMessages.sender', 'name');
 
     if (!team) return res.status(404).json({ message: 'Team not found' });
 

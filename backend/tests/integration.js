@@ -15,6 +15,9 @@ async function main(){
  assert.equal(login._id,a._id);
  await call('/auth/me','GET',undefined,null,401);
  await call('/auth/me','GET',undefined,a.token);
+ const users=await call('/users','GET',undefined,a.token);assert.ok(users.every(u=>!('email' in u)&&!('password' in u)));
+ await call('/users/profile','PUT',{github:'javascript:alert(1)'},a.token,400);
+ await call('/users?skill=%5B','GET',undefined,a.token);
  const h=await call('/hackathons','POST',{title:'CI Hackathon',description:'Integration test',startDate:'2027-01-01',endDate:'2027-01-03'},a.token,201);
  await call('/hackathons/'+h._id+'/join','POST',{},b.token);
  const t=await call('/teams','POST',{name:'CI Team',hackathonId:h._id},a.token,201);

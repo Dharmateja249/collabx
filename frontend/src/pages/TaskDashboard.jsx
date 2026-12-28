@@ -98,7 +98,7 @@ function TaskModal({ task, members, onSave, onClose }) {
         </div>
         <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:20 }}>
           <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" onClick={() => { if(form.title) { onSave(form); onClose(); } }}>
+          <button className="btn-primary" onClick={async () => { if(form.title.trim() && await onSave(form)) onClose(); }}>
             {task?.id ? 'Update Task' : 'Add Task'}
           </button>
         </div>
@@ -193,7 +193,7 @@ export default function TaskDashboard() {
           ))}
           {/* Progress */}
           <div style={{ width:80 }}>
-            <div style={{ height:4, borderRadius:99, background:'var(--border)', overflow:'hidden' }}>
+            <div style={{ height:4, borderRadius:99, background:'var(--border)', overflowX:'auto' }}>
               <div style={{ width:`${donePct}%`, height:'100%', background:'linear-gradient(90deg,#00c8ff,#00ffaa)', borderRadius:99, transition:'width 0.6s' }} />
             </div>
           </div>
@@ -226,7 +226,7 @@ export default function TaskDashboard() {
             </div>
             {addingTo===col && (
               <div style={{ marginBottom:10 }}>
-                <input autoFocus placeholder="Task title… (Enter)" onKeyDown={e=>{ if(e.key==='Enter'&&e.target.value.trim()){addTask(col,{title:e.target.value.trim(),priority:'medium'});setAddingTo(null);} if(e.key==='Escape')setAddingTo(null); }}
+                <input autoFocus placeholder="Task title… (Enter)" onKeyDown={e=>{ if(e.key==='Enter'&&e.target.value.trim()){addTask(col,{title:e.target.value.trim(),priority:'medium'}).then(ok=>{if(ok)setAddingTo(null);});} if(e.key==='Escape')setAddingTo(null); }}
                   style={{ width:'100%', background:'rgba(8,13,26,0.9)', border:'1px solid var(--accent)', color:'var(--text)', borderRadius:10, padding:'9px 12px', fontFamily:'Outfit', fontSize:13, outline:'none', marginBottom:6 }} />
                 <button onClick={()=>setAddingTo(null)} style={{ fontSize:11, color:'var(--muted)', background:'none', border:'none', cursor:'pointer', fontFamily:'Outfit' }}>Cancel</button>
               </div>

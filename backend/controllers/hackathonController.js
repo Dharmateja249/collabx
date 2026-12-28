@@ -46,7 +46,7 @@ const createHackathon = async (req, res, next) => {
 const getHackathons = async (req, res, next) => {
   try {
     const hackathons = await Hackathon.find({ isActive: true })
-      .populate('createdBy', 'name email')
+      .populate('createdBy', 'name')
       .sort({ startDate: 1 }); // Upcoming first
     res.json(hackathons);
   } catch (error) {
@@ -60,8 +60,8 @@ const getHackathons = async (req, res, next) => {
 const getHackathonById = async (req, res, next) => {
   try {
     const hackathon = await Hackathon.findById(req.params.id)
-      .populate('createdBy', 'name email')
-      .populate('participants', 'name email skills')
+      .populate('createdBy', 'name')
+      .populate('participants', 'name skills')
       .populate('teams', 'name members requiredSkills isOpen');
 
     if (!hackathon) return res.status(404).json({ message: 'Hackathon not found' });

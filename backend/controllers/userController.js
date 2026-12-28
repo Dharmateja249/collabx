@@ -4,8 +4,12 @@ const User = require('../models/User');
 const getAllUsers = async (req, res, next) => {
   try {
     const filter = {};
-    if (req.query.skill) filter.skills = { $in: [new RegExp(req.query.skill, 'i')] };
-    const users = await User.find(filter).select('-password');
+    if(req.query.skill!==undefined){
+      if(typeof req.query.skill!=='string'||req.query.skill.length>80)return res.status(400).json({message:'Invalid skill filter'});
+      filter.skills={$in:[new RegExp(req.query.skill.replace(/[.*+?^${}()|[\]\\]/g,'\\if (req.query.skill) filter.skills = { $in: [new RegExp(req.query.skill, 'i')] };'),'i')]};
+    }
+    if(['available','busy','open-to-offers'].includes(req.query.availability))filter.availability=req.query.availability;
+    const users = await User.find(filter).select('-password -email').limit(200);
     res.json(users);
   } catch (error) { next(error); }
 };
@@ -13,7 +17,7 @@ const getAllUsers = async (req, res, next) => {
 // GET /api/users/:id
 const getUserById = async (req, res, next) => {
   try {
-    const user = await User.findById(req.params.id).select('-password')
+    const user = await User.findById(req.params.id).select('-password -email')
       .populate('hackathonsParticipated', 'title startDate endDate')
       .populate('teams', 'name');
     if (!user) return res.status(404).json({ message: 'User not found' });
@@ -28,6 +32,10 @@ const updateProfile = async (req, res, next) => {
     const updates = {};
     allowed.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
 
+    const validLink=value=>{if(value==='')return true;if(typeof value!=='string'||value.length>2048)return false;try{return ['https:','http:'].includes(new URL(value).protocol)}catch{return false}};
+    for(const field of ['github','linkedin','portfolio'])if(updates[field]!==undefined&&!validLink(updates[field]))return res.status(400).json({message:'Profile links must use HTTP or HTTPS'});
+    for(const field of ['skills','interests'])if(updates[field]!==undefined&&(!Array.isArray(updates[field])||updates[field].length>50||updates[field].some(v=>typeof v!=='string'||v.length>80)))return res.status(400).json({message:'Invalid '+field});
+    if(updates.achievements!==undefined&&(!Array.isArray(updates.achievements)||updates.achievements.length>50||updates.achievements.some(a=>!a||typeof a!=='object'||(a.link!==undefined&&!validLink(a.link)))))return res.status(400).json({message:'Invalid achievements'});
     // Strip fake _id from achievements so MongoDB generates valid ObjectIds
     if (updates.achievements) {
       updates.achievements = updates.achievements.map(({ _id, ...rest }) => rest);
@@ -44,7 +52,7 @@ const recommendTeammates = async (req, res, next) => {
     const me = await User.findById(req.user._id);
     if (!me) return res.status(404).json({ message: 'User not found' });
 
-    const others = await User.find({ _id: { $ne: me._id } }).select('-password');
+    const others = await User.find({ _id: { $ne: me._id } }).select('-password -email').limit(500);
 
     const mySkills    = me.skills.map(s => s.toLowerCase());
     const myInterests = me.interests.map(i => i.toLowerCase());
@@ -64,7 +72,7 @@ const recommendTeammates = async (req, res, next) => {
       if (u.achievements?.length > 0) score = Math.min(100, score + u.achievements.length * 2);
 
       return {
-        _id: u._id, name: u.name, email: u.email, skills: u.skills,
+        _id: u._id, name: u.name, skills: u.skills,
         interests: u.interests, availability: u.availability, college: u.college,
         bio: u.bio, github: u.github, linkedin: u.linkedin,
         achievements: u.achievements || [],
