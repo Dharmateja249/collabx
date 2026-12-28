@@ -259,7 +259,7 @@ export default function TeamDetail() {
   // Socket.io setup
   useEffect(() => {
     if (!isMember) return;
-    const socket = io('http://localhost:6050');
+    const socket = io(process.env.REACT_APP_SOCKET_URL || 'http://localhost:6050', { auth: { token: localStorage.getItem('collabx_token') } });
     socketRef.current = socket;
 
     socket.emit('join_team', id);
