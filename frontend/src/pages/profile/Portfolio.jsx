@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import {useSearchParams} from 'react-router-dom';
+import PortfolioProjects from './PortfolioProjects';
 import { useAuth } from '../../context/AuthContext';
 import { userService } from '../../services';
 import { Button, Input, SkillTag, Alert, Avatar, PageHeader } from '../../components/common';
@@ -18,7 +20,10 @@ const typeLabel  = (t) => ACHIEVEMENT_TYPES.find(a => a.value === t)?.label || t
 export default function Portfolio() {
   const { user, updateUser } = useAuth();
   const [editing, setEditing]   = useState(false);
-  const [activeTab, setActiveTab] = useState('about');
+  const [params,setParams]=useSearchParams();
+  const tabs = ['about','skills','projects','achievements','hackathons'];
+  const activeTab=tabs.includes(params.get('tab'))?params.get('tab'):'about';
+  const setActiveTab=tab=>setParams({tab});
   const [saving, setSaving]     = useState(false);
   const [success, setSuccess]   = useState('');
   const [error, setError]       = useState('');
@@ -71,7 +76,7 @@ export default function Portfolio() {
   };
 
   const avColors = { available:'badge-green', busy:'badge-orange', 'open-to-offers':'badge-cyan' };
-  const tabs = ['about','skills','achievements','hackathons'];
+
 
   return (
     <div style={{ padding:'36px 40px', maxWidth:900 }}>
@@ -269,6 +274,7 @@ export default function Portfolio() {
         </div>
       )}
 
+      {activeTab==='projects'&&<PortfolioProjects/>}
       {/* Hackathons tab */}
       {activeTab === 'hackathons' && (
         <div className="glass anim-fade-in" style={{ borderRadius:16, padding:24 }}>

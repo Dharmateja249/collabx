@@ -52,11 +52,20 @@ async function api(path,method='GET',body,token,expected=200){
   await page.screenshot({path:'browser-artifacts/tasks-desktop.png',animations:'disabled'});
   await page.goto(origin+'/workspace');await page.getByText('Shared browser task',{exact:true}).waitFor();
   await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/dashboard-desktop.png',animations:'disabled',fullPage:true});
-  await page.keyboard.press('Control+k');await page.getByRole('dialog',{name:'Quick navigation'}).waitFor();await page.getByRole('textbox',{name:'Search pages and tools'}).fill('showcase');await page.keyboard.press('Enter');await page.waitForURL('**/showcase');
+  await page.keyboard.press('Control+k');await page.getByRole('dialog',{name:'Quick navigation'}).waitFor();await page.getByRole('textbox',{name:'Search pages and tools'}).fill('portfolio');await page.keyboard.press('Enter');await page.waitForURL('**/portfolio');
   await page.getByRole('button',{name:'Toggle color theme'}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');await page.goto(origin+'/dashboard');await page.getByText('Active memberships',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/dashboard-light.png',animations:'disabled'});await page.getByRole('button',{name:'Toggle color theme'}).click();
   const b=await api('/auth/register','POST',{name:'Browser Peer',email:'browser-peer@collabx.dev',password},null,201);
   await api('/hackathons/'+h._id+'/join','POST',{},b.token);
-  await api('/teams/'+t._id+'/invite','POST',{userId:b._id},token);
+  await api('/users/profile','PUT',{skills:['Python']},b.token);
+  await page.goto(origin+'/matchmaking?hackathon='+h._id);
+  await page.getByLabel('2. Required project skills').fill('Python');
+  await page.getByRole('button',{name:'Find compatible teammates'}).click();
+  await page.getByRole('heading',{name:'Browser Peer',exact:true}).waitFor();
+  await page.getByText('Suggested teammate',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'View profile',exact:true}).click();
+  await page.getByRole('heading',{name:'Project evidence'}).waitFor();
+  await page.getByRole('button',{name:'Invite to team',exact:true}).click();
+  await page.getByText(/Invitation sent/).waitFor();
   await peer.goto(origin+'/login');await peer.getByLabel('Email').fill(b.email);await peer.getByLabel('Password',{exact:true}).fill(password);
   await peer.getByRole('button',{name:/Sign In/}).click();await peer.waitForURL('**/dashboard');await peer.getByText('Active memberships',{exact:true}).waitFor();await peer.screenshot({path:'browser-artifacts/dashboard-mobile.png',animations:'disabled'});
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
@@ -77,27 +86,26 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.getByText('Verified live chat',{exact:true}).waitFor();
   await peer.reload();await peer.getByText('Verified live chat',{exact:true}).waitFor();
   await page.goto(origin+'/showcase');
-  await page.getByRole('button',{name:'🚀 Publish Project',exact:true}).click();
+  await page.waitForURL('**/portfolio?tab=projects');
+  await page.getByRole('button',{name:'Publish Project',exact:true}).click();
   await page.locator('input[name="title"]').fill('Browser Showcase');
   await page.locator('textarea[name="description"]').fill('Verified publishing');
   await page.locator('select[name="teamId"]').selectOption(t._id);
-  await page.locator('form').getByRole('button',{name:'🚀 Publish Project',exact:true}).click();
+  await page.locator('form').getByRole('button',{name:'Save project',exact:true}).click();
   await page.getByRole('heading',{name:'Browser Showcase'}).waitFor();
-  await page.getByRole('button',{name:'Like project',exact:true}).click();
-  await page.getByRole('button',{name:'Unlike project',exact:true}).waitFor();
-  await page.getByRole('button',{name:'Unlike project',exact:true}).click();
-  await page.getByRole('button',{name:'Like project',exact:true}).waitFor();
+  await page.reload();await page.getByRole('heading',{name:'Browser Showcase'}).waitFor();
   page.once('dialog',d=>d.accept());
   await page.getByRole('button',{name:'Delete project',exact:true}).click();
   await page.getByRole('heading',{name:'Browser Showcase'}).waitFor({state:'detached'});
-  for(const [route,heading] of [['recommend','Find Teammates'],['ai-team','AI Team Builder'],['skill-gap','Skill Gap Detector'],['ideas','AI Idea Generator'],['leaderboard','Leaderboard'],['portfolio','Portfolio']]){
+  for(const [route,heading] of [['recommend','Smart Matchmaking'],['ai-team','Smart Matchmaking'],['skill-gap','Smart Matchmaking'],['portfolio','Portfolio'],['tasks','Project Workspace']]){
     await page.goto(origin+'/'+route);await page.getByRole('heading',{name:heading,exact:true}).waitFor();
   }
+  assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link').count(),7);
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
   await peer.getByRole('button',{name:/Sign out/}).click();await peer.waitForURL('**/login');
   await peer.goto(origin+'/dashboard');await peer.waitForURL('**/login');
   assert.deepEqual(errors,[]);
-  console.log('Browser E2E passed: protected routes, registration, profile editing, hackathon and team creation, login, task persistence, responsive navigation, invitations, nonmember team view, two-user chat, showcase publishing/likes/deletion, all major page routes, logout.');
+  console.log('Browser E2E passed: protected routes, registration, profile editing, hackathon and team creation, login, task persistence, responsive navigation, invitations, nonmember team view, two-user chat, matchmaking and invitations, portfolio project publishing/deletion, seven navigation links and legacy redirects, logout.');
  }catch(e){
   await page.screenshot({path:'browser-artifacts/failure-desktop.png'}).catch(()=>{});
   await peer.screenshot({path:'browser-artifacts/failure-mobile.png'}).catch(()=>{});

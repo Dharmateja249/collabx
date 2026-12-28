@@ -28,7 +28,7 @@ async function matchmaking(req,res,next){
   const result=rank({requirements,covered:memberProfiles.flatMap(p=>p.skills||[]),interests:[...(req.user.interests||[]),...(h.themes||[])],candidates:available,slots:Math.max(0,slots-pending.length)});
   const joined=h.participants.some(id=>String(id)===String(req.user._id));
   const active=h.isActive&&new Date(h.endDate)>=new Date();
-  res.json({...result,ranked:result.ranked.slice(0,100),suggested:result.suggested.filter(id=>result.ranked.slice(0,100).some(u=>String(u._id)===String(id))),slots,pendingCount:pending.length,joined,active,team:team?{_id:team._id,name:team.name}:null,canInvite:Boolean(active&&joined&&team?.isOpen&&String(team.leader)===String(req.user._id)&&slots>pending.length),candidateLimitReached:candidates.length>500});
+  res.json({...result,ranked:result.ranked,slots,pendingCount:pending.length,joined,active,team:team?{_id:team._id,name:team.name}:null,canInvite:Boolean(active&&joined&&team?.isOpen&&String(team.leader)===String(req.user._id)&&slots>pending.length),candidateLimitReached:candidates.length>500});
  }catch(e){next(e)}
 }
 module.exports={matchmaking};
