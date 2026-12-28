@@ -42,12 +42,12 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:16 }}>
             <div>
-              <label style={{ fontSize:11, color:'var(--muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', display:'block', marginBottom:6 }}>Email</label>
-              <input name="email" type="email" value={form.email} onChange={handle} placeholder="you@example.com" required className="input-field" />
+              <label htmlFor="login-email" style={{ fontSize:11, color:'var(--muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', display:'block', marginBottom:6 }}>Email</label>
+              <input id="login-email" autoComplete="email" name="email" type="email" value={form.email} onChange={handle} placeholder="you@example.com" required className="input-field" />
             </div>
             <div>
               <label style={{ fontSize:11, color:'var(--muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', display:'block', marginBottom:6 }}>Password</label>
-              <input name="password" type="password" value={form.password} onChange={handle} placeholder="••••••••" required className="input-field" />
+              <input id="login-password" autoComplete="current-password" name="password" type="password" value={form.password} onChange={handle} placeholder="••••••••" required className="input-field" />
             </div>
             <button type="submit" className="btn-primary" disabled={loading} style={{ width:'100%', padding:'13px', fontSize:15, marginTop:8 }}>
               {loading ? 'Signing in…' : 'Sign In →'}

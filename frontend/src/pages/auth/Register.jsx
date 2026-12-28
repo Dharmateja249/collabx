@@ -48,8 +48,8 @@ export default function Register() {
               { label:'College (optional)', name:'college', type:'text', placeholder:'e.g.MIT' },
             ].map(f => (
               <div key={f.name}>
-                <label style={{ fontSize:11, color:'var(--muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', display:'block', marginBottom:6 }}>{f.label}</label>
-                <input name={f.name} type={f.type} value={form[f.name]} onChange={handle} placeholder={f.placeholder} required={f.required} className="input-field" />
+                <label htmlFor={'register-'+f.name} style={{ fontSize:11, color:'var(--muted)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', display:'block', marginBottom:6 }}>{f.label}</label>
+                <input id={'register-'+f.name} autoComplete={f.name==='password'?'new-password':f.name==='college'?'organization':f.name} name={f.name} type={f.type} value={form[f.name]} onChange={handle} placeholder={f.placeholder} required={f.required} className="input-field" />
               </div>
             ))}
             <button type="submit" className="btn-primary" disabled={loading} style={{ width:'100%', padding:'13px', fontSize:15, marginTop:8 }}>

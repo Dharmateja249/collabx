@@ -12,6 +12,7 @@ const NAV = [
   { to:'/recommend',   icon:'✦', label:'Find Teammates'  },
   { to:'/ai-team',     icon:'🤖', label:'AI Team Builder' },
   { to:'/skill-gap',   icon:'🔍', label:'Skill Gap'       },
+  { to:'/workspace', icon:'▤', label:'Workspace' },
   { to:'/tasks',       icon:'📋', label:'Task Dashboard'  },
   { to:'/showcase',    icon:'🚀', label:'Showcase'        },
   { to:'/ideas',       icon:'💡', label:'Idea Generator'  },
@@ -28,6 +29,7 @@ export default function Layout() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('collabx_theme') !== 'light');
 
   useEffect(() => {
+    document.documentElement.dataset.theme=darkMode?'dark':'light';
     if (darkMode) {
       document.documentElement.style.setProperty('--bg','#04070f');
       document.documentElement.style.setProperty('--surface','#080d1a');

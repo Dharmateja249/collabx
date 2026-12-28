@@ -217,3 +217,14 @@ img { max-width: 100%; }
  .app-main input,.app-main select,.app-main textarea {max-width:100%;}
 }
 @media (prefers-reduced-motion: reduce) {.app-sidebar{transition:none;}}
+
+/* Unified surfaces and legible light-theme controls. */
+:root {color-scheme:dark;}
+:root[data-theme="light"] {color-scheme:light;--accent:#006ba6;--accent2:#145aca;--green:#087c50;--purple:#7352b5;--orange:#a94d14;--pink:#b5286b;}
+:root[data-theme="light"] .input-field,:root[data-theme="light"] .search-bar,:root[data-theme="light"] .kanban-col,:root[data-theme="light"] .kanban-card {background:var(--card);color:var(--text);}
+:root[data-theme="light"] .text-slate-400,:root[data-theme="light"] .text-slate-500 {color:var(--muted);}
+:root[data-theme="light"] .text-cyan-400 {color:var(--accent);}
+a {color:var(--accent);}
+.page-heading h1 {line-height:1.2;}
+.app-main .grid {min-width:0;}
+@media(max-width:600px){.app-main .grid-cols-3,.app-main .grid-cols-4{grid-template-columns:repeat(2,minmax(0,1fr));}.page-heading h1{font-size:22px!important;}}

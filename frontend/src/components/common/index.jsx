@@ -62,7 +62,7 @@ export const Alert = ({ type = 'error', message }) => {
   if (!message) return null;
   const styles = { error:{bg:'rgba(255,90,90,0.08)',border:'rgba(255,90,90,0.25)',color:'#ff7a7a'}, success:{bg:'rgba(0,255,170,0.08)',border:'rgba(0,255,170,0.25)',color:'#00ffaa'}, info:{bg:'rgba(0,200,255,0.08)',border:'rgba(0,200,255,0.25)',color:'#00c8ff'} };
   const s = styles[type];
-  return <div style={{ background:s.bg, border:`1px solid ${s.border}`, color:s.color, borderRadius:10, padding:'12px 16px', fontSize:13, marginBottom:12 }}>{message}</div>;
+  return <div role={type==='error'?'alert':'status'} style={{ background:s.bg, border:`1px solid ${s.border}`, color:s.color, borderRadius:10, padding:'12px 16px', fontSize:13, marginBottom:12 }}>{message}</div>;
 };
 
 export const SkillTag = ({ skill, onRemove }) => (
@@ -82,7 +82,7 @@ export const EmptyState = ({ icon = '📭', title, subtitle, action }) => (
 );
 
 export const PageHeader = ({ title, subtitle, action }) => (
-  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:28 }}>
+  <div className="page-heading" style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:28, gap:12, flexWrap:'wrap' }}>
     <div>
       <h1 className="anim-fade-up" style={{ fontSize:26, fontWeight:800, letterSpacing:'-0.02em' }}>{title}</h1>
       {subtitle && <p className="anim-fade-up d1" style={{ color:'var(--muted)', fontSize:14, marginTop:4 }}>{subtitle}</p>}
