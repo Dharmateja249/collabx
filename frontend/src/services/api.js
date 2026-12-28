@@ -3,6 +3,7 @@ import axios from 'axios';
 // All requests go to /api/* — the "proxy" field in package.json forwards to backend
 const api = axios.create({
   baseURL: process.env.REACT_APP_API_URL || '/api',
+  timeout:15000,
   headers: { 'Content-Type': 'application/json' },
 });
 

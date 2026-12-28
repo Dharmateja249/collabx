@@ -46,6 +46,38 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByRole('button',{name:'Add Task',exact:true}).click();
   await page.getByText('Shared browser task',{exact:true}).waitFor();
   await page.reload();await page.getByText('Shared browser task',{exact:true}).waitFor();
+  await page.route('**/api/auth/me',r=>r.abort('failed'),{times:1});
+  await page.reload();await page.getByRole('heading',{name:'Connection unavailable'}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('collabx_token')),token);
+  await page.getByRole('button',{name:'Retry connection'}).click();
+  await page.getByText('Shared browser task',{exact:true}).waitFor();
+  await page.getByRole('button',{name:/New Task/}).click();
+  const draft='Network failure recovery';
+  await page.getByPlaceholder('What needs to be done?').fill(draft);
+  await page.route('**/api/tasks/'+t._id,r=>r.request().method()==='POST'?r.abort('failed'):r.continue());
+  await page.getByRole('button',{name:'Add Task',exact:true}).click();
+  await page.getByText('Task could not be saved. Check your connection and try again.').waitFor();
+  assert.equal(await page.getByPlaceholder('What needs to be done?').inputValue(),draft);
+  await page.unroute('**/api/tasks/'+t._id);
+  await page.getByRole('button',{name:'Add Task',exact:true}).click();
+  await page.getByText(draft,{exact:true}).waitFor();
+  await page.getByRole('button',{name:/New Task/}).click();
+  const literal='<b data-stress-marker="true">literal markup</b>';
+  await page.getByPlaceholder('What needs to be done?').fill(literal);
+  await page.getByRole('button',{name:'Add Task',exact:true}).click();
+  await page.getByText(literal,{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-stress-marker]').count(),0);
+  const snapshots=await Promise.all([320,768,1920].map(async width=>{
+   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',isMobile:width<500,hasTouch:width<800});
+   try{await context.addInitScript(value=>localStorage.setItem('collabx_token',value),token);
+    const tab=await context.newPage();tab.on('pageerror',e=>errors.push(e.message));await tab.goto(origin+'/workspace');
+    await tab.getByRole('heading',{name:'Project Workspace'}).waitFor();await tab.getByText(draft,{exact:true}).waitFor();
+    const sizes=await tab.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+    assert.ok(sizes.document<=sizes.viewport+1,'Document overflow at '+width+'px');
+    await tab.screenshot({path:'browser-artifacts/stress-'+width+'.png',animations:'disabled'});return width;
+   }finally{await context.close()}
+  }));
+  console.log('EXTREME BROWSER PASS session restoration, interrupted task writes, literal markup, widths '+snapshots.join(','));
   await page.getByRole('button',{name:'List',exact:true}).click();await page.getByRole('table').waitFor();
   await page.getByRole('textbox',{name:'Search tasks'}).fill('does not exist');await page.getByText('No matching tasks').waitFor();await page.getByRole('button',{name:'Clear task search'}).click();
   await page.getByRole('button',{name:'Board',exact:true}).click();await page.getByText('Shared browser task',{exact:true}).waitFor();
