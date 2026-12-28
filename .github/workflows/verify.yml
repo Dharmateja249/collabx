@@ -45,6 +45,32 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+      - name: Install browser test runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/collabx-browser" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/collabx-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser end-to-end tests
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/collabx_browser_ci
+          JWT_SECRET: ci-only-secret-not-for-production
+          PORT: '6050'
+          NODE_ENV: production
+          SERVE_FRONTEND: 'true'
+          CLIENT_URL: http://localhost:6050
+        run: |
+          (cd backend && node server.js) > browser-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat browser-server.log' EXIT
+          curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
+          NODE_PATH="$RUNNER_TEMP/collabx-browser/node_modules" node tests/browser.cjs
+      - name: Container build smoke test
+        run: docker build -t collabx-ci .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: browser-artifacts/
+          if-no-files-found: ignore
       - name: Dependency audit reports
         if: always()
         run: |
