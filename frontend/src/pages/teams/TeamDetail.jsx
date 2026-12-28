@@ -1,3 +1,5 @@
+import './TeamDetail.css';
+import Icon from '../../components/common/Icon';
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
@@ -95,22 +97,22 @@ export default function TeamDetail() {
   if (!team)   return <div className="p-8 text-slate-400">Team not found.</div>;
 
   return (
-    <div className="p-8 max-w-4xl">
-      <button onClick={() => navigate('/teams')} className="text-slate-500 text-sm hover:text-cyan-400 mb-6 inline-block">← Back to Teams</button>
+    <div className="cx-team-detail">
+      <button onClick={() => navigate('/teams')} className="cx-team-back">← Back to Teams</button>
       <Alert type="error" message={error} />
 
       {/* Header */}
-      <div className="flex justify-between items-start mb-6">
-        <div>
+      <div className="cx-team-hero">
+        <div className="cx-team-title"><span className="cx-team-emblem"><Icon name="users" size={25}/></span><div><div className="cx-overline">TEAM WORKSPACE</div>
           <h1 className="text-2xl font-bold">{team.name}</h1>
-          <p className="text-slate-400 text-sm mt-1">{team.hackathonId?.title}</p>
+          <p className="text-slate-400 text-sm mt-1">{team.hackathonId?.title}</p></div>
         </div>
         {isMember&&<Button variant="danger" onClick={leave}>{isLeader&&team.members.length===1?'Archive and leave':'Leave team'}</Button>}
         <Badge color={team.isOpen ? 'green' : 'muted'}>{team.archivedAt?'Archived':team.isOpen?'Recruiting':'Full'}</Badge>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="cx-team-stat-grid">
         {[
           { label: 'Members',        value: `${team.members?.length} / ${team.hackathonId?.teamSize?.max || 5}` },
           { label: 'Pending Requests', value: team.joinRequests?.filter(r => r.status === 'pending').length },
@@ -124,14 +126,14 @@ export default function TeamDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-5">
+      <div className="cx-team-tabs">
         {[
-          { key: 'chat',     label: '💬 Team Chat' },
-          { key: 'members',  label: '👥 Members' },
-          ...(isLeader ? [{ key: 'requests', label: `📥 Requests (${team.joinRequests?.filter(r=>r.status==='pending').length})` }] : []),
+          { key: 'chat',     label: 'Team Chat' },
+          { key: 'members',  label: 'Members' },
+          ...(isLeader ? [{ key: 'requests', label: `Requests (${team.joinRequests?.filter(r=>r.status==='pending').length})` }] : []),
         ].map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${tab === t.key ? 'bg-cyan-400/15 text-cyan-400 border border-cyan-400/40' : 'text-slate-400 border border-slate-700 hover:border-slate-600'}`}>
+            aria-pressed={tab===t.key} className={tab===t.key?'selected':''}>
             {t.label}
           </button>
         ))}
@@ -139,25 +141,21 @@ export default function TeamDetail() {
 
       {/* Tab: Chat */}
       {tab === 'chat' && (
-        <Card className="p-0 overflow-hidden">
+        <Card className="cx-chat-panel" style={{padding:0}}><header className="cx-chat-header"><div><h2>Team conversation</h2><p>Keep your team aligned in real time.</p></div>{isMember&&<span className="cx-chat-status"><span className={chatReady?'cx-live-dot':'cx-chat-offline'}/>{chatReady?'Connected':'Connecting…'}</span>}</header>
           {!isMember ? (
             <div className="p-8 text-center text-slate-500">Join the team to access team chat.</div>
           ) : (
             <>
-              <div className="h-72 overflow-y-auto p-4 flex flex-col gap-3">
+              <div className="cx-chat-scroll" role="log" aria-label="Team messages">
                 {messages.length === 0 && (
                   <div className="text-center text-slate-600 text-sm mt-8">No messages yet. Say hi! 👋</div>
                 )}
                 {messages.map((m, i) => (
-                  <div key={i} className={`flex gap-2.5 ${m.senderId === user._id ? 'flex-row-reverse' : ''}`}>
+                  <div key={i} className={`cx-chat-row ${m.senderId===user._id?'own':''}`}>
                     <Avatar name={m.senderName} size="sm" color={m.senderId === user._id ? 'purple' : 'cyan'} />
-                    <div className={`max-w-xs ${m.senderId === user._id ? 'items-end' : 'items-start'} flex flex-col`}>
-                      {m.senderId !== user._id && (
-                        <span className="text-xs text-slate-500 mb-1">{m.senderName}</span>
-                      )}
-                      <div className={`px-3 py-2 rounded-xl text-sm ${m.senderId === user._id
-                          ? 'bg-cyan-400/20 border border-cyan-400/30 rounded-tr-sm'
-                          : 'bg-slate-700/60 border border-slate-700 rounded-tl-sm'}`}>
+                    <div className="cx-chat-message-body">
+                      <div className="cx-chat-meta"><strong>{m.senderId===user._id?'You':m.senderName}</strong><small>{new Date(m.sentAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</small></div>
+                      <div className="cx-chat-bubble">
                         {m.message}
                       </div>
                     </div>
@@ -165,13 +163,13 @@ export default function TeamDetail() {
                 ))}
                 <div ref={chatEndRef} />
               </div>
-              <div className="border-t border-slate-700 p-3 flex gap-2">
+              <div className="cx-chat-compose">
                 <input
                   value={msg}
                   onChange={e => setMsg(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && sendMessage()}
                   placeholder="Message your team..."
-                  className="flex-1 bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-3 py-2 text-sm outline-none focus:border-cyan-400"
+                  className="input-field" aria-label="Message your team" maxLength={4000}
                 />
                 <Button disabled={!chatReady} onClick={sendMessage}>Send</Button>
               </div>
@@ -184,7 +182,7 @@ export default function TeamDetail() {
       {tab === 'members' && (
         <div className="flex flex-col gap-3">
           {team.members?.map(m => (
-            <Card key={m._id} className="flex items-center gap-4">
+            <Card key={m._id} className="cx-team-member">
               <Avatar name={m.name} />
               <div className="flex-1">
                 <div className="flex items-center gap-2">
@@ -209,7 +207,7 @@ export default function TeamDetail() {
             <div className="text-center text-slate-500 py-10">No pending requests.</div>
           )}
           {team.joinRequests?.filter(r => r.status === 'pending').map(r => (
-            <Card key={r._id} className="flex items-center gap-4">
+            <Card key={r._id} className="cx-team-member">
               <Avatar name={r.user?.name} />
               <div className="flex-1">
                 <div className="font-semibold">{r.user?.name}</div>

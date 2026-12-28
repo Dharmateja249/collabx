@@ -73,7 +73,7 @@ async function api(path,method='GET',body,token,expected=200){
   for(const p of [page,peer])await p.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Send'&&!b.disabled));
   await page.getByPlaceholder('Message your team...').fill('Verified live chat');
   await page.getByRole('button',{name:'Send',exact:true}).click();
-  await page.getByText('Verified live chat',{exact:true}).waitFor();
+  await page.getByText('Verified live chat',{exact:true}).waitFor();await page.screenshot({path:'browser-artifacts/team-chat-desktop.png',animations:'disabled'});
   await peer.getByText('Verified live chat',{exact:true}).waitFor();
   await peer.reload();await peer.getByText('Verified live chat',{exact:true}).waitFor();
   await page.goto(origin+'/showcase');
