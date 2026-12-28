@@ -21,7 +21,6 @@ jobs:
       - name: Install backend
         working-directory: backend
         run: |
-          npm install --package-lock-only
           npm ci
       - name: Backend syntax checks
         working-directory: backend
@@ -72,10 +71,6 @@ jobs:
           name: browser-evidence
           path: browser-artifacts/
           if-no-files-found: ignore
-      - name: Export backend lockfile
-        if: always()
-        run: |
-          node -e 'const fs=require("fs"),s=JSON.stringify(JSON.parse(fs.readFileSync("backend/package-lock.json","utf8")));for(let i=0;i<s.length;i+=800)console.log("LOCK:backend:"+i+":"+s.slice(i,i+800));console.log("LOCKEND:backend:"+s.length)'
       - name: Dependency audit reports
         if: always()
         run: |
@@ -87,6 +82,10 @@ jobs:
         if: always()
         run: |
           node -e 'for (const f of ["backend-production","backend-all","frontend-all"]) { const a=require("./audit-reports/"+f+".json"); console.log(f,JSON.stringify(a.metadata)); for(const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name,v.severity,JSON.stringify(v.fixAvailable)); }'
+      - name: Enforce dependency security gate
+        if: always()
+        run: |
+          node -e 'for(const f of ["backend-production","backend-all","frontend-all"]){const a=require("./audit-reports/"+f+".json");if(a.error||!a.metadata)throw Error("Audit unavailable: "+f);if(a.metadata.vulnerabilities.total!==0)throw Error("Dependency findings: "+f)}'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
