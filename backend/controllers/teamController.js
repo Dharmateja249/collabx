@@ -10,8 +10,8 @@ const reservedSeats = (max, except) => ({
         input: { $ifNull: ['$invitations', []] },
         as: 'reservation',
         cond: { $and: [
-          { $eq: ['$reservation.status', 'pending'] },
-          ...(except ? [{ $ne: ['$reservation.user', except] }] : [])
+          { $eq: [String.fromCharCode(36, 36) + 'reservation.status', 'pending'] },
+          ...(except ? [{ $ne: [String.fromCharCode(36, 36) + 'reservation.user', except] }] : [])
         ] }
       } } }
     ] },
