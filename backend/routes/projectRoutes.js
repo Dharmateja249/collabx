@@ -18,7 +18,11 @@ const Project = mongoose.model('Project', schema);
 const wrap = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
 const populate = q => q.populate('createdBy','name').populate('team','name').populate('hackathon','title');
 router.use(protect);
-router.get('/',wrap(async(req,res)=>res.json(await populate(Project.find().sort({createdAt:-1}).limit(200)))));
+router.get('/',wrap(async(req,res)=>{
+ const {author}=req.query;
+ if(author!==undefined&&(typeof author!=='string'||!mongoose.isValidObjectId(author)))return res.status(400).json({message:'Invalid author'});
+ res.json(await populate(Project.find(author?{createdBy:author}:{}).sort({createdAt:-1}).limit(200)));
+}));
 router.get('/:id',wrap(async(req,res)=>{
  const project=await populate(Project.findByIdAndUpdate(req.params.id,{$inc:{views:1}},{new:true}));
  if(!project)return res.status(404).json({message:'Project not found'});

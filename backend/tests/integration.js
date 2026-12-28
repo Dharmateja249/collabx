@@ -21,6 +21,13 @@ async function main(){
  const h=await call('/hackathons','POST',{title:'CI Hackathon',description:'Integration test',startDate:'2027-01-01',endDate:'2027-01-03'},a.token,201);
  await call('/hackathons/'+h._id+'/join','POST',{},b.token);
  const t=await call('/teams','POST',{name:'CI Team',hackathonId:h._id},a.token,201);
+ await call('/users/profile','PUT',{skills:['React']},a.token);
+ await call('/users/profile','PUT',{skills:['Python','React'],interests:['AI']},b.token);
+ const match=await call('/users/matchmaking?hackathonId='+h._id+'&teamId='+t._id+'&skills=React,Python','GET',undefined,a.token);
+ assert.deepEqual(match.covered,['react']);assert.deepEqual(match.missing,['python']);assert.deepEqual(match.projectedMissing,[]);
+ assert.equal(match.ranked[0]._id,b._id);assert.equal(match.canInvite,true);assert.ok(!('email' in match.ranked[0])&&!('password' in match.ranked[0]));
+ await call('/users/matchmaking?hackathonId='+h._id+'&teamId='+t._id,'GET',undefined,b.token,403);
+ await call('/users/matchmaking?hackathonId=invalid','GET',undefined,a.token,400);
  await call('/teams/'+t._id+'/chat','GET',undefined,b.token,403);
  await call('/tasks/'+t._id,'GET',undefined,b.token,403);
  await call('/teams/'+t._id+'/request','POST',{message:'Join please'},b.token);
@@ -52,6 +59,8 @@ async function main(){
  await call('/teams/'+t._id+'/chat','GET',undefined,c.token);
  assert.equal((await call('/teams/invitations','GET',undefined,c.token)).length,0);
  const p=await call('/projects','POST',{title:'CI Project',description:'Integration test',teamId:t._id},a.token,201);
+ assert.equal((await call('/projects?author='+a._id,'GET',undefined,a.token))[0]._id,p._id);
+ assert.equal((await call('/projects?author='+b._id,'GET',undefined,a.token)).length,0);
  const liked=await call('/projects/'+p._id+'/like','PUT',{},b.token);
  assert.ok(liked.likes.includes(b._id));
  const unliked=await call('/projects/'+p._id+'/like','PUT',{},b.token);

@@ -42,7 +42,7 @@ const updateProfile = async (req, res, next) => {
       updates.achievements = updates.achievements.map(({ _id, ...rest }) => rest);
     }
 
-    const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
+    const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true }).select('-password');
     res.json(user);
   } catch (error) { next(error); }
 };

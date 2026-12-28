@@ -11,6 +11,7 @@ router.get('/', getAllUsers);
 
 // GET  /api/users/recommend  — get AI skill-match recommendations
 router.get('/recommend', recommendTeammates);
+router.get('/matchmaking',require('../controllers/matchmakingController').matchmaking);
 
 // GET  /api/users/:id        — view any user's profile
 router.get('/:id', getUserById);
