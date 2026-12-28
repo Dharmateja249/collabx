@@ -90,6 +90,23 @@ async function main(){
   const current=await Team.findById(b.id);const pending=current.invitations.filter(i=>i.status==='pending').length;
   assert.ok(pending+current.members.length<=5,'Overbooked seats: '+pending+' pending, '+current.members.length+' members');
   assert.equal(rs.filter(r=>r.status===200).length,pending);
+  assert.equal(pending+current.members.length,5);
+  const reserved=current.invitations.find(i=>i.status==='pending');
+  const idx=users.findIndex(u=>u.id===String(reserved.user));
+  await check('/teams/'+b.id+'/request',send(23,{}));
+  let d=await check('/teams/'+b.id,auth(1));
+  const other=d.joinRequests.find(r=>r.user._id===users[23].id);
+  await check('/teams/'+b.id+'/requests/'+other._id,{...auth(1),method:'PUT',body:{action:'accept'}},409);
+  await check('/teams/'+b.id+'/request',send(idx,{}));
+  d=await check('/teams/'+b.id,auth(1));
+  const own=d.joinRequests.find(r=>r.user._id===users[idx].id);
+  await check('/teams/'+b.id+'/requests/'+own._id,{...auth(1),method:'PUT',body:{action:'accept'}});
+  const converted=await Team.findById(b.id);assert.equal(converted.invitations.id(reserved._id).status,'accepted');
+  assert.equal(converted.members.length+converted.invitations.filter(i=>i.status==='pending').length,5);
+  const next=converted.invitations.find(i=>i.status==='pending');const nextIdx=users.findIndex(u=>u.id===String(next.user));
+  await check('/teams/'+b.id+'/invitations/'+next._id,{...auth(nextIdx),method:'PUT',body:{action:'reject'}});
+  await check('/teams/'+b.id+'/requests/'+other._id,{...auth(1),method:'PUT',body:{action:'accept'}});
+  const final=await Team.findById(b.id);assert.equal(final.members.length+final.invitations.filter(i=>i.status==='pending').length,5);
  });
  await scenario('100 concurrent task writes, duplicate import and cross-team access',async()=>{
   const tasks=await pool(100,40,i=>check(taskPath,send(i%20,{title:'Stress task '+i,assignee:users[i%20].id}),201));
