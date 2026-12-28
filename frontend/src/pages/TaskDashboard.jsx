@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import useTeamTasks from '../hooks/useTeamTasks';
 import { teamService } from '../services';
 import { Avatar, Spinner, PageHeader } from '../components/common';
 import { useAuth } from '../context/AuthContext';
@@ -110,7 +111,7 @@ export default function TaskDashboard() {
   const { user } = useAuth();
   const [myTeams, setMyTeams]       = useState([]);
   const [selectedTeam, setSelectedTeam] = useState(null);
-  const [tasks, setTasks]           = useState({ todo:[], inprogress:[], review:[], done:[] });
+  const {tasks,error,create,update,remove} = useTeamTasks(selectedTeam?._id);
   const [loading, setLoading]       = useState(true);
   const [showModal, setShowModal]   = useState(false);
   const [editTask, setEditTask]     = useState(null);
@@ -128,29 +129,10 @@ export default function TaskDashboard() {
       .finally(() => setLoading(false));
   }, [user]);
 
-  useEffect(() => {
-    if (!selectedTeam) return;
-    const key = `collabx_tasks_v2_${selectedTeam._id}`;
-    try { const s = localStorage.getItem(key); if (s) setTasks(JSON.parse(s)); else setTasks({ todo:[], inprogress:[], review:[], done:[] }); }
-    catch { setTasks({ todo:[], inprogress:[], review:[], done:[] }); }
-  }, [selectedTeam]);
-
-  const save = (t) => { setTasks(t); if (selectedTeam) localStorage.setItem(`collabx_tasks_v2_${selectedTeam._id}`, JSON.stringify(t)); };
-
-  const addTask = (col, form) => {
-    const task = { ...form, id: Date.now().toString(), createdAt: new Date().toISOString() };
-    save({ ...tasks, [col]: [...tasks[col], task] });
-  };
-
-  const updateTask = (form) => {
-    const updated = {};
-    COLS.forEach(c => { updated[c] = tasks[c].map(t => t.id === form.id ? { ...t, ...form } : t); });
-    save(updated);
-  };
-
-  const deleteTask = (col, id) => save({ ...tasks, [col]: tasks[col].filter(t => t.id !== id) });
-
-  const moveTask = (from, to, task) => save({ ...tasks, [from]: tasks[from].filter(t=>t.id!==task.id), [to]: [...tasks[to], task] });
+  const addTask = (col,form) => create({...form,status:col});
+  const updateTask = form => update(form.id,form);
+  const deleteTask = (col,id) => remove(id);
+  const moveTask = (from,to,task) => update(task.id,{status:to});
 
   const onDrop = (col) => { if (drag.task && drag.from !== col) moveTask(drag.from, col, drag.task); setDrag({ task:null, from:null }); };
 
@@ -171,6 +153,7 @@ export default function TaskDashboard() {
   if (myTeams.length === 0) return (
     <div style={{ padding:'36px 40px' }}>
       <PageHeader title="Task Dashboard" subtitle="Assign and track tasks across your team" />
+      {error && <p role="alert" style={{color:"#ff8c8c"}}>{error}</p>}
       <div className="glass" style={{ borderRadius:20, padding:48, textAlign:'center', color:'var(--muted)' }}>
         <div style={{ fontSize:40, marginBottom:16 }}>📋</div>
         <div style={{ fontWeight:700, fontSize:16, color:'var(--text)', marginBottom:8 }}>No teams yet</div>
@@ -184,6 +167,7 @@ export default function TaskDashboard() {
   return (
     <div style={{ padding:'36px 40px', maxWidth:1200, height:'100vh', display:'flex', flexDirection:'column' }}>
       <PageHeader title="Task Dashboard" subtitle="Assign, track and complete tasks with your team" />
+      {error && <p role="alert" style={{color:"#ff8c8c"}}>{error}</p>}
 
       {/* Team selector + stats */}
       <div className="glass anim-fade-up" style={{ borderRadius:16, padding:'16px 20px', marginBottom:16, display:'flex', gap:16, alignItems:'center', flexWrap:'wrap' }}>
