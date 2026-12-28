@@ -13,7 +13,7 @@ const { errorHandler }   = require('./middleware/errorHandler');
 const Team               = require('./models/Team');
 
 // ── Connect to MongoDB ──────────────────────────────────────────────────────
-connectDB();
+
 
 // ── Express Setup ───────────────────────────────────────────────────────────
 const app    = express();
@@ -29,8 +29,9 @@ const io = new Server(server, {
 
 // ── Middlewares ──────────────────────────────────────────────────────────────
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:3000' }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.disable('x-powered-by');
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/auth',       authRoutes);
@@ -94,10 +95,13 @@ io.on('connection', (socket) => {
 app.use(errorHandler);
 
 // ── Start Server ─────────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`🚀 CollabX server running on http://localhost:${PORT}`);
-});
+const PORT = process.env.PORT || 6050;
+async function start() {
+  if (!process.env.JWT_SECRET || !process.env.MONGO_URI) throw new Error('JWT_SECRET and MONGO_URI are required');
+  await connectDB();
+  server.listen(PORT, () => console.log(`CollabX listening on ${PORT}`));
+}
+start().catch(err => { console.error(err.message); process.exit(1); });
 
 // Export io so controllers can emit events
 module.exports = { io };
