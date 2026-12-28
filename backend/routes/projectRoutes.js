@@ -40,7 +40,7 @@ router.post('/',wrap(async(req,res)=>{
 }));
 router.put('/:id/like',wrap(async(req,res)=>{
  const id=req.user._id;
- const project=await Project.findByIdAndUpdate(req.params.id,[{$set:{likes:{$cond:[{$in:[id,'$likes']},{$setDifference:['$likes',[id]]},{$concatArrays:['$likes',[id]]}]}}}],{new:true});
+ const project=await Project.findByIdAndUpdate(req.params.id,[{$set:{likes:{$cond:[{$in:[id,'$likes']},{$setDifference:['$likes',[id]]},{$concatArrays:['$likes',[id]]}]}}}],{new:true,updatePipeline:true});
  if(!project)return res.status(404).json({message:'Project not found'});
  res.json(await populate(Project.findById(project._id)));
 }));
