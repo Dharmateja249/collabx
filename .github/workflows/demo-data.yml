@@ -1,0 +1,17 @@
+name: Seed CollabX demo data
+on:
+  push:
+    branches: [demo-data-setup]
+    paths: ['scripts/seed-live-demo.cjs', '.github/workflows/demo-data.yml']
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/seed-live-demo.cjs
