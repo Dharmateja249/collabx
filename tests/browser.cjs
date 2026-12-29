@@ -149,7 +149,9 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.getByRole('article').filter({has:peer.getByRole('heading',{name:'Demo Meera',exact:true})}).getByRole('button',{name:'View profile'}).click();
   const profile=peer.getByRole('dialog');
   for(const section of ['Technical skills','Interests','Hackathon participation','Team memberships','Project evidence','Achievements & certifications'])await profile.getByRole('heading',{name:section,exact:true}).waitFor();
-  for(const value of ['[DEMO] Open Campus Sprint','[DEMO] StudyLens Learning Assistant','[DEMO] Applied ML Prototype'])await profile.getByText(value,{exact:true}).waitFor();
+  await profile.locator('section').filter({has:profile.getByRole('heading',{name:'Hackathon participation',exact:true})}).getByText('[DEMO] Open Campus Sprint',{exact:true}).waitFor();
+  await profile.locator('section').filter({has:profile.getByRole('heading',{name:'Team memberships',exact:true})}).getByText('[DEMO] Open Campus Collective',{exact:true}).waitFor();
+  for(const value of ['[DEMO] StudyLens Learning Assistant','[DEMO] Applied ML Prototype'])await profile.getByText(value,{exact:true}).waitFor();
   await peer.screenshot({path:artifacts+'/teammate-profile-mobile.png',animations:'disabled'});
   await peer.keyboard.press('Escape');await profile.waitFor({state:'hidden'});
   console.log(engine+' FULL TEAMMATE PROFILE BROWSER PASS');

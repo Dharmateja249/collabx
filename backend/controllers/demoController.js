@@ -29,6 +29,9 @@ async function demo(req,res,next){
    const h=await Hackathon.create({title:'[DEMO] Campus Innovate',description:'Fictional practice event. Explore matchmaking, tasks, and team collaboration.',themes:['Education','AI'],teamSize:{min:1,max:5},startDate:new Date(Date.now()+86400000),endDate:new Date(Date.now()+30*86400000),location:'Online (demo)',prizePool:'No real prize',createdBy:guest._id,participants:people.map(u=>u._id)});
    const h2=await Hackathon.create({title:'[DEMO] GreenTech Challenge',description:'Fictional sustainability practice event. Try accepting an invitation.',themes:['Sustainability','Design'],teamSize:{min:1,max:5},startDate:new Date(Date.now()+7*86400000),endDate:new Date(Date.now()+35*86400000),location:'Online (demo)',prizePool:'No real prize',createdBy:design._id,participants:people.map(u=>u._id)});
    const past=await Hackathon.create({title:'[DEMO] Open Campus Sprint',description:'Fictional completed practice event used to illustrate participation history.',themes:['Education','Open Source'],teamSize:{min:1,max:5},startDate:new Date(Date.now()-60*86400000),endDate:new Date(Date.now()-58*86400000),location:'Online (demo)',prizePool:'No real prize',createdBy:peer._id,participants:people.map(u=>u._id),isActive:false});
+   const pastTeam=await Team.create({name:'[DEMO] Open Campus Collective',hackathonId:past._id,leader:peer._id,members:people.map(u=>u._id),requiredSkills:['React','Node.js','Python','Figma','Docker'],description:'Fictional past team from the completed practice sprint.',isOpen:false,archivedAt:past.endDate});
+   await Hackathon.updateOne({_id:past._id},{$addToSet:{teams:pastTeam._id}});
+   await User.updateMany({_id:{$in:people.map(u=>u._id)}},{$addToSet:{teams:pastTeam._id}});
    const team=await Team.create({name:'[DEMO] Campus Builders',hackathonId:h._id,leader:guest._id,members:[guest._id,peer._id],requiredSkills:['React','Node.js','MongoDB','Python','Figma'],description:'Your private practice team.',chatMessages:[{sender:peer._id,message:'Welcome! Try sending a message or moving a task on the board.'}]});
    const other=await Team.create({name:'[DEMO] GreenSpark',hackathonId:h2._id,leader:design._id,members:[design._id],requiredSkills:['Figma','Docker','Python'],invitations:[{user:guest._id}]});
    await Hackathon.updateOne({_id:h._id},{$addToSet:{teams:team._id}});
@@ -50,7 +53,7 @@ async function demo(req,res,next){
     [cloud,'GreenDeploy Pipeline','A fictional containerized build-and-release workflow for a student sustainability project.',['Docker','AWS'],'Container Deployment Practice']
    ];
    for(const [person,title,description,techStack,achievement] of samples){
-    await mongoose.model('Project').create({title:'[DEMO] '+title,description,techStack,tags:['Demo','Prior work'],hackathon:past._id,createdBy:person._id});
+    await mongoose.model('Project').create({title:'[DEMO] '+title,description,techStack,tags:['Demo','Prior work'],hackathon:past._id,team:pastTeam._id,createdBy:person._id,createdAt:past.endDate});
     await User.updateOne({_id:person._id},{$push:{achievements:{title:'[DEMO] '+achievement,description:'Fictional example of a completed learning milestone from Open Campus Sprint. Not a real award or certification.',type:'project',date:past.endDate}}});
    }
    const jti=randomUUID();await Session.create({_id:jti,user:guest._id,expiresAt});

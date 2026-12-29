@@ -49,6 +49,7 @@ async function ack(s,event,data){return new Promise((resolve,reject)=>s.timeout(
   const profile=await req('/users/'+candidate._id,a.token);
   assert.ok(profile.bio&&profile.skills.length&&profile.interests.length&&profile.achievements.length);
   assert.ok(profile.hackathonsParticipated.some(h=>h.title==='[DEMO] Open Campus Sprint'&&new Date(h.endDate)<new Date()&&h.themes.length));
+  assert.ok(profile.teams.some(t=>t.name==='[DEMO] Open Campus Collective'&&t.archivedAt&&t.hackathonId?.title==='[DEMO] Open Campus Sprint'));
   assert.ok(!Object.hasOwn(profile,'email')&&!Object.hasOwn(profile,'password')&&!Object.hasOwn(profile,'demoScope'));
   const work=await req('/projects?author='+candidate._id,a.token);
   assert.ok(work.length&&work.every(p=>p.createdBy._id===candidate._id&&p.techStack.length));
