@@ -45,7 +45,7 @@ export default function TeamDetail() {
   // Socket.io setup
   useEffect(() => {
     if (!isMember) return;
-    const socket = io(process.env.REACT_APP_SOCKET_URL || window.location.origin, { auth: { token: localStorage.getItem('collabx_token') } });
+    const socket = io(process.env.REACT_APP_SOCKET_URL || window.location.origin, { auth: { token: localStorage.getItem('collabx_token') }, transports: ['websocket','polling'], tryAllTransports: true });
     socketRef.current = socket;
 
     socket.on('connect',()=>socket.emit('join_team',id,response=>setChatReady(Boolean(response?.ok))));

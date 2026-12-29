@@ -17,7 +17,7 @@ export const NotificationProvider = ({ children }) => {
     if (!user) return;
 
     // Connect socket
-    const socket = io(process.env.REACT_APP_SOCKET_URL || window.location.origin, { auth: { token: localStorage.getItem('collabx_token') } });
+    const socket = io(process.env.REACT_APP_SOCKET_URL || window.location.origin, { auth: { token: localStorage.getItem('collabx_token') }, transports: ['websocket','polling'], tryAllTransports: true });
     socketRef.current = socket;
 
     // Join all teams the user belongs to
@@ -66,7 +66,7 @@ export const NotificationProvider = ({ children }) => {
     
 
     return () => { socket.disconnect(); };
-  }, [user]);
+  }, [user?._id]);
 
   const markAllRead = () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));

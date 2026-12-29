@@ -27,7 +27,7 @@ async function ack(s,event,data){return new Promise((resolve,reject)=>s.timeout(
  assert.notEqual(at._id,bt._id);
  await req('/hackathons/'+event._id,a.token,'GET',undefined,404);
  await req('/hackathons/'+ah[0]._id,real.token,'GET',undefined,404);
- await req('/hackathons/'+bh[0]._id,a.token,'POST',{},404);
+ await req('/hackathons/'+bh[0]._id+'/join',a.token,'POST',{},404);
  await req('/teams/'+bt._id,a.token,'GET',undefined,404);
  await req('/users/'+b._id,a.token,'GET',undefined,404);
  await req('/users/'+real._id,a.token,'GET',undefined,404);
