@@ -76,7 +76,7 @@ async function api(path,method='GET',body,token,expected=200){
     await tab.getByRole('heading',{name:'Project Workspace'}).waitFor();await tab.getByText(draft,{exact:true}).waitFor();
     const sizes=await tab.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
     assert.ok(sizes.document<=sizes.viewport+1,'Document overflow at '+width+'px');
-    await tab.screenshot({path:artifacts+'/stress-'+width+'.png',animations:'disabled'});return width;
+    await tab.screenshot({path:artifacts+'/stress-'+width+'.png',animations:'disabled'});await tab.waitForLoadState('networkidle');return width;
    }finally{await context.close()}
   }));
   console.log(engine+' EXTREME BROWSER PASS session restoration, interrupted task writes, literal markup, widths '+snapshots.join(','));

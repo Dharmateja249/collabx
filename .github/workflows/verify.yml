@@ -26,8 +26,10 @@ jobs:
       - name: Backend syntax checks
         working-directory: backend
         run: find . -path ./node_modules -prune -o -name '*.js' -print0 | xargs -0 -r -n1 node --check
-      - name: Matchmaking unit tests
-        run: node backend/tests/matchmaking.js
+      - name: Unit tests (matchmaking, validation, demo scope)
+        run: |
+          node backend/tests/matchmaking.js
+          node --test backend/tests/unit.js
       - name: Database and API smoke test
         working-directory: backend
         env:

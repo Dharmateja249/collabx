@@ -151,7 +151,7 @@ async function main(){
   await Promise.all(Array.from({length:workers},async(_,i)=>{
    const user=i+20;
    while(performance.now()-started<30000){
-    const n=completed++;const paths=['/auth/me','/teams','/hackathons','/users?skill=Python','/health','/users/matchmaking?hackathonId='+h.id+'&skills=Python,Skill1,Skill2'];
+    const n=completed++;const paths=['/auth/me','/teams','/hackathons','/users?skill=Python','/health','/users/matchmaking?hackathonId='+h.id+'&skills=Python,Skill1,Skill2','/users/'+users[(i+21)%120].id,'/projects?author='+users[(i+21)%120].id];
     const path=paths[n%paths.length];
     const response=await request(path,auth(user));assert.equal(response.status,200);times.push(response.ms);counts[path.split('?')[0]]=(counts[path.split('?')[0]]||0)+1;
    }

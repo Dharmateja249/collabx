@@ -76,6 +76,7 @@ io.use(async (socket, next) => {
     if (!user||sharedDemoEmail(user.email)) return next(new Error('Unauthorized'));
     socket.data.user = user;
     socket.data.scope=scope;
+    socket.data.teamIds=(await Team.find({members:user._id,archivedAt:null}).select('_id').lean()).map(t=>String(t._id));
     next();
     });
   } catch { next(new Error('Unauthorized')); }
@@ -85,6 +86,7 @@ io.on('connection', (socket) => {
   const membership = teamId => ({ _id: teamId, members:user._id,archivedAt:null });
   socket.join('user_' + user.id);
   socket.join('session_'+socket.data.sessionId);
+  if(socket.data.teamIds.length)socket.join(socket.data.teamIds);
   const expiry=setTimeout(()=>socket.disconnect(true),Math.max(0,socket.data.expiresAt-Date.now()));
   socket.on('disconnect',()=>clearTimeout(expiry));
   socket.on('join_team', (teamId,ack) => run(socket.data.scope,async()=>{

@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
-import { teamService } from '../services';
 
 const NotificationContext = createContext(null);
 
@@ -20,13 +19,7 @@ export const NotificationProvider = ({ children }) => {
     const socket = io(process.env.REACT_APP_SOCKET_URL || window.location.origin, { auth: { token: localStorage.getItem('collabx_token') }, transports: ['websocket','polling'], tryAllTransports: true });
     socketRef.current = socket;
 
-    // Join all teams the user belongs to
-    socket.on('connect',()=>teamService.getAll()
-      .then(res => {
-        const myTeams = res.data.filter(t => t.members?.some(m => m._id === user._id));
-        myTeams.forEach(t => socket.emit('join_team', t._id));
-      })
-      .catch(() => {}));
+    // The authenticated server joins the user's team rooms on connect.
 
     // Listen for messages
     socket.on('receive_message', (data) => {

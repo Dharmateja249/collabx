@@ -57,6 +57,18 @@ async function ack(s,event,data){return new Promise((resolve,reject)=>s.timeout(
   await req('/users/'+candidate._id,b.token,'GET',undefined,404);
  }
  console.log('FULL TEAMMATE PROFILE API PASS');
+ const burstStart=performance.now(),readTimes=[];
+ const targets=match.ranked.map(u=>u._id);
+ await Promise.all(Array.from({length:20},async(_,i)=>{
+  for(let j=0;j<10;j++){
+   const target=targets[(i+j)%targets.length],start=performance.now();
+   const [profile,work]=await Promise.all([req('/users/'+target,a.token),req('/projects?author='+target,a.token)]);
+   assert.equal(profile._id,target);assert.ok(work.every(p=>p.createdBy._id===target));readTimes.push(performance.now()-start);
+  }
+ }));
+ readTimes.sort((x,y)=>x-y);
+ console.log('PROFILE LOAD '+JSON.stringify({requests:400,concurrentClients:20,elapsedSeconds:+((performance.now()-burstStart)/1000).toFixed(2),pairP95Ms:Math.round(readTimes[Math.ceil(readTimes.length*.95)-1]),errors:0}));
+ assert.ok(readTimes[Math.ceil(readTimes.length*.95)-1]<5000);
  const invites=await req('/teams/invitations',a.token);assert.equal(invites.length,1);
  await req('/teams/'+invites[0].teamId+'/invitations/'+invites[0].id,a.token,'PUT',{action:'accept'});
  assert.equal((await req('/teams/invitations',a.token)).length,0);

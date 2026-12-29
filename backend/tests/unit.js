@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {run,current,tokenScope,sharedDemoEmail}=require('../services/demoScope');
+const {rank,unique}=require('../services/matchmaking');
+const {isValidEmail}=require('../middleware/validateEmail');
+test('demo token scope validation',()=>{assert.equal(tokenScope({}),null);assert.throws(()=>tokenScope({demo:'bad',exp:123}));assert.throws(()=>tokenScope({demo:'a'.repeat(32)}));assert.equal(tokenScope({demo:'a'.repeat(32),exp:123}).expiresAt.getTime(),123000)});
+test('parallel asynchronous tenant scope isolation',async()=>{const a={id:'a'.repeat(32)},b={id:'b'.repeat(32)};await Promise.all([a,b].map(s=>run(s,async()=>{await new Promise(r=>setImmediate(r));assert.equal(current(),s);await run(null,async()=>{await Promise.resolve();assert.equal(current(),null)});assert.equal(current(),s)})));assert.equal(current(),null)});
+test('legacy shared accounts only',()=>{assert.equal(sharedDemoEmail('COLLABX-DEMO-LEADER@example.net'),true);assert.equal(sharedDemoEmail('collabx-demo-other@example.net'),false);assert.equal(sharedDemoEmail('person@example.net'),false)});
+test('skill normalization and stable ties',()=>{assert.deepEqual(unique([' React ','react','PYTHON','']),['react','python']);const result=rank({requirements:['Python'],covered:[],interests:[],slots:1,candidates:[{_id:'b',skills:['Python'],availability:'available'},{_id:'a',skills:['Python'],availability:'available'}]});assert.deepEqual(result.suggested,['a']);assert.equal(result.ranked[0].score,85)});
+test('empty and malformed email format',()=>{for(const v of [null,{},'','a@','a@b','a b@c.com','a@b.123','a@b.com@c.com'])assert.equal(isValidEmail(v),false);assert.equal(isValidEmail('demo@example.net'),true)});
