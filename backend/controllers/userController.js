@@ -19,8 +19,8 @@ const getAllUsers = async (req, res, next) => {
 const getUserById = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id).select('-password -email')
-      .populate('hackathonsParticipated', 'title startDate endDate')
-      .populate('teams', 'name');
+      .populate('hackathonsParticipated', 'title startDate endDate themes location isActive')
+      .populate({path:'teams',select:'name archivedAt hackathonId',populate:{path:'hackathonId',select:'title'}});
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json(user);
   } catch (error) { next(error); }

@@ -97,7 +97,8 @@ async function api(path,method='GET',body,token,expected=200){
   await page.getByRole('heading',{name:'Browser Peer',exact:true}).waitFor();
   await page.getByText('Suggested teammate',{exact:true}).waitFor();
   await page.getByRole('button',{name:'View profile',exact:true}).click();
-  await page.getByRole('heading',{name:'Project evidence'}).waitFor();
+  await page.getByRole('dialog').getByRole('heading',{name:'Project evidence'}).waitFor();
+  await page.getByRole('button',{name:'Close profile'}).click();
   await page.getByRole('button',{name:'Invite to team',exact:true}).click();
   await page.getByText(/Invitation sent/).waitFor();
   await peer.goto(origin+'/login');await peer.getByLabel('Email').fill(b.email);await peer.getByLabel('Password',{exact:true}).fill(password);
@@ -141,6 +142,17 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.getByRole('button',{name:'Try Demo',exact:true}).click();
   await peer.waitForURL('**/dashboard',{timeout:60000});
   await peer.getByText('Private demo workspace',{exact:true}).waitFor();
+  await peer.goto(origin+'/matchmaking');
+  await peer.getByLabel('1. Select a hackathon').selectOption({label:'[DEMO] Campus Innovate'});
+  await peer.getByLabel('2. Required project skills').fill('Python, Figma, Docker');
+  await peer.getByRole('button',{name:'Find compatible teammates'}).click();
+  await peer.getByRole('article').filter({has:peer.getByRole('heading',{name:'Demo Meera',exact:true})}).getByRole('button',{name:'View profile'}).click();
+  const profile=peer.getByRole('dialog');
+  for(const section of ['Technical skills','Interests','Hackathon participation','Team memberships','Project evidence','Achievements & certifications'])await profile.getByRole('heading',{name:section,exact:true}).waitFor();
+  for(const value of ['[DEMO] Open Campus Sprint','[DEMO] StudyLens Learning Assistant','[DEMO] Applied ML Prototype'])await profile.getByText(value,{exact:true}).waitFor();
+  await peer.screenshot({path:artifacts+'/teammate-profile-mobile.png',animations:'disabled'});
+  await peer.keyboard.press('Escape');await profile.waitFor({state:'hidden'});
+  console.log(engine+' FULL TEAMMATE PROFILE BROWSER PASS');
   await peer.goto(origin+'/workspace');await peer.getByText('Prepare demo presentation',{exact:true}).waitFor();
   await peer.reload();await peer.getByText('Private demo workspace',{exact:true}).waitFor();
   await peer.getByRole('button',{name:'Exit demo'}).click();await peer.waitForURL('**/login');

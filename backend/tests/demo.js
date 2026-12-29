@@ -45,6 +45,17 @@ async function ack(s,event,data){return new Promise((resolve,reject)=>s.timeout(
  assert.ok(!(await req('/tasks/'+bt._id,b.token)).some(t=>t.title==='Isolation marker'));
  const match=await req('/users/matchmaking?hackathonId='+at.hackathonId._id+'&teamId='+at._id,a.token);
  assert.ok(match.ranked.length>=2);assert.ok(match.ranked.every(u=>aUsers.some(v=>v._id===u._id)));
+ for(const candidate of match.ranked){
+  const profile=await req('/users/'+candidate._id,a.token);
+  assert.ok(profile.bio&&profile.skills.length&&profile.interests.length&&profile.achievements.length);
+  assert.ok(profile.hackathonsParticipated.some(h=>h.title==='[DEMO] Open Campus Sprint'&&new Date(h.endDate)<new Date()&&h.themes.length));
+  assert.ok(!Object.hasOwn(profile,'email')&&!Object.hasOwn(profile,'password')&&!Object.hasOwn(profile,'demoScope'));
+  const work=await req('/projects?author='+candidate._id,a.token);
+  assert.ok(work.length&&work.every(p=>p.createdBy._id===candidate._id&&p.techStack.length));
+  assert.equal((await req('/projects?author='+candidate._id,b.token)).length,0);
+  await req('/users/'+candidate._id,b.token,'GET',undefined,404);
+ }
+ console.log('FULL TEAMMATE PROFILE API PASS');
  const invites=await req('/teams/invitations',a.token);assert.equal(invites.length,1);
  await req('/teams/'+invites[0].teamId+'/invitations/'+invites[0].id,a.token,'PUT',{action:'accept'});
  assert.equal((await req('/teams/invitations',a.token)).length,0);
