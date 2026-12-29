@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const {randomUUID}=require('node:crypto');
 const Session=require('../models/Session');
 const User = require('../models/User');
+const {sharedDemoEmail}=require('../services/demoScope');
 const { isValidEmail } = require('../middleware/validateEmail');
 
 const generateToken = async (id) => {
@@ -70,6 +71,7 @@ const login = async (req, res, next) => {
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
+    if(sharedDemoEmail(email))return res.status(401).json({message:'Use Try Demo for a private demo workspace.'});
     const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
     if (!user || !(await user.matchPassword(password))) {
@@ -95,7 +97,7 @@ const getMe = async (req, res, next) => {
     const user = await User.findById(req.user._id)
       .populate('hackathonsParticipated', 'title startDate endDate')
       .populate('teams', 'name hackathonId');
-    res.json(user);
+    res.json({...user.toObject(),isDemo:Boolean(req.demoScope),...(req.demoScope?{demoEndsAt:req.demoScope.expiresAt}:{})});
   } catch (error) {
     next(error);
   }

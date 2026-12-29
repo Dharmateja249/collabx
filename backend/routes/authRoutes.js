@@ -26,6 +26,7 @@ router.post('/register', limiter, register);
 
 // POST /api/auth/login
 router.post('/login', limiter, login);
+router.post('/demo', limiter, require('../controllers/demoController').demo);
 
 // GET /api/auth/me  (protected)
 router.get('/me', protect, getMe);

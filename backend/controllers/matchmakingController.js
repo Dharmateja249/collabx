@@ -16,7 +16,7 @@ async function matchmaking(req,res,next){
   const team=current;
   const members=team?.members||[req.user._id];
   const memberProfiles=await User.find({_id:{$in:members}}).select('skills interests').lean();
-  const occupied=await Team.find({hackathonId,archivedAt:null}).distinct('members');
+  const occupied=await Team.find({hackathonId,archivedAt:null}).distinct('members',{demoScope:require('../services/demoScope').current()?.id||null});
   const exclude=new Set([...occupied,...members].map(String));
   const participants=h.participants.filter(id=>!exclude.has(String(id)));
   const candidates=await User.find({_id:{$in:participants},availability:{$ne:'busy'}}).select(profileFields).sort({_id:1}).limit(501).lean();

@@ -6,6 +6,9 @@ const fs = require('node:fs');
 const cors     = require('cors');
 const { Server } = require('socket.io');
 
+const mongoose = require('mongoose');
+const {plugin,run,tokenScope,sharedDemoEmail}=require('./services/demoScope');
+mongoose.plugin(plugin);
 const connectDB          = require('./config/db');
 const authRoutes         = require('./routes/authRoutes');
 const userRoutes         = require('./routes/userRoutes');
@@ -16,7 +19,6 @@ const Team = require('./models/Team');
 const User = require('./models/User');
 const Session = require('./models/Session');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
 
 // ── Connect to MongoDB ──────────────────────────────────────────────────────
 
@@ -65,13 +67,17 @@ app.get('/api/health', (req, res) => {const ready=mongoose.connection.readyState
 io.use(async (socket, next) => {
   try {
     const decoded = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    const scope=tokenScope(decoded);
+    return await run(scope,async()=>{
     if(typeof decoded.jti!=='string'||!await Session.exists({_id:decoded.jti,user:decoded.id,expiresAt:{$gt:new Date()}}))return next(new Error('Unauthorized'));
     socket.data.sessionId=decoded.jti;
     socket.data.expiresAt=decoded.exp*1000;
-    const user = await User.findById(decoded.id).select('name');
-    if (!user) return next(new Error('Unauthorized'));
+    const user = await User.findById(decoded.id).select('name email');
+    if (!user||sharedDemoEmail(user.email)) return next(new Error('Unauthorized'));
     socket.data.user = user;
+    socket.data.scope=scope;
     next();
+    });
   } catch { next(new Error('Unauthorized')); }
 });
 io.on('connection', (socket) => {
@@ -81,14 +87,14 @@ io.on('connection', (socket) => {
   socket.join('session_'+socket.data.sessionId);
   const expiry=setTimeout(()=>socket.disconnect(true),Math.max(0,socket.data.expiresAt-Date.now()));
   socket.on('disconnect',()=>clearTimeout(expiry));
-  socket.on('join_team', async (teamId,ack) => {
+  socket.on('join_team', (teamId,ack) => run(socket.data.scope,async()=>{
     const reply=typeof ack==='function'?ack:()=>{};
     try {
       if (typeof teamId !== 'string' || !mongoose.isValidObjectId(teamId) || !await Team.exists(membership(teamId)))return reply({error:'Forbidden'});
       await socket.join(teamId);reply({ok:true});
     } catch (err) { console.error('Room join failed',err.message);reply({error:'Unable to join chat'}); }
-  });
-  socket.on('send_message', async (payload, ack) => {
+  }));
+  socket.on('send_message', (payload, ack) => run(socket.data.scope,async()=>{
     const reply = typeof ack === 'function' ? ack : () => {};
     try {
       if(!await Session.exists({_id:socket.data.sessionId,user:user._id,expiresAt:{$gt:new Date()}})){reply({error:'Session expired'});return socket.disconnect(true);}
@@ -100,7 +106,7 @@ io.on('connection', (socket) => {
       io.to(teamId).emit('receive_message', { teamId, senderId: user.id, senderName: user.name, message: message.trim(), sentAt });
       reply({ ok: true });
     } catch (err) { console.error('Message failed', err.message); reply({ error: 'Message failed' }); }
-  });
+  }));
   socket.on('leave_team', teamId => { if (typeof teamId === 'string' && mongoose.isValidObjectId(teamId)) socket.leave(teamId); });
 });
 
@@ -120,8 +126,7 @@ async function start() {
   if (!process.env.JWT_SECRET || !process.env.MONGO_URI) throw new Error('JWT_SECRET and MONGO_URI are required');
   if(process.env.NODE_ENV==='production'&&Buffer.byteLength(process.env.JWT_SECRET)<32)throw new Error('Production JWT_SECRET must be at least 32 bytes');
   await connectDB();
-  await Team.init();
-  await mongoose.model('Task').init();
+  await Promise.all(Object.values(mongoose.models).map(model=>model.init()));
   server.listen(PORT, () => console.log(`CollabX listening on ${PORT}`));
 }
 start().catch(err => { console.error(err.message); process.exit(1); });
