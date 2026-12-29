@@ -100,6 +100,10 @@ io.on('connection', (socket) => {
       if(!await Session.exists({_id:socket.data.sessionId,user:user._id,expiresAt:{$gt:new Date()}})){reply({error:'Session expired'});return socket.disconnect(true);}
       const { teamId, message } = payload || {};
       if (typeof teamId !== 'string' || !mongoose.isValidObjectId(teamId) || typeof message !== 'string' || !message.trim() || message.length > 4000) return reply({ error: 'Invalid message' });
+      if(socket.data.scope){
+        const usage=await Session.updateOne({_id:socket.data.sessionId,user:user._id,expiresAt:{$gt:new Date()},demoWrites:{$lt:100}},{$inc:{demoWrites:1}});
+        if(!usage.modifiedCount)return reply({error:'Demo write limit reached'});
+      }
       const sentAt = new Date();
       const result = await Team.updateOne(membership(teamId), { $push: { chatMessages: { sender: user._id, message: message.trim(), sentAt } } });
       if (!result.matchedCount) return reply({ error: 'Forbidden' });

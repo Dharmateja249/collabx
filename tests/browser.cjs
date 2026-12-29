@@ -138,6 +138,13 @@ async function api(path,method='GET',body,token,expected=200){
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
   await peer.getByRole('button',{name:/Sign out/}).click();await peer.waitForURL('**/login');
   await peer.goto(origin+'/dashboard');await peer.waitForURL('**/login');
+  await peer.getByRole('button',{name:'Try Demo',exact:true}).click();
+  await peer.waitForURL('**/dashboard',{timeout:60000});
+  await peer.getByText('Private demo workspace',{exact:true}).waitFor();
+  await peer.goto(origin+'/workspace');await peer.getByText('Prepare demo presentation',{exact:true}).waitFor();
+  await peer.reload();await peer.getByText('Private demo workspace',{exact:true}).waitFor();
+  await peer.getByRole('button',{name:'Exit demo'}).click();await peer.waitForURL('**/login');
+  console.log(engine+' PRIVATE DEMO BROWSER PASS');
   assert.deepEqual(errors,[]);
   console.log(engine+' Browser E2E passed: protected routes, registration, profile editing, hackathon and team creation, login, task persistence, responsive navigation, invitations, nonmember team view, two-user chat, matchmaking and invitations, portfolio project publishing/deletion, seven navigation links and legacy redirects, logout.');
  }catch(e){

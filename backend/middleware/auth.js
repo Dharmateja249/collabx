@@ -16,6 +16,10 @@ const protect=async(req,res,next)=>{
   if(!session)return res.status(401).json({message:'Session expired. Sign in again.'});
   req.user=await User.findById(decoded.id).select('-password');
   if(!req.user||sharedDemoEmail(req.user.email))return res.status(401).json({message:'User not found'});
+  if(scope&&!['GET','HEAD','OPTIONS'].includes(req.method)&&req.path!=='/logout'){
+   const usage=await Session.updateOne({_id:decoded.jti,user:decoded.id,expiresAt:{$gt:new Date()},demoWrites:{$lt:100}},{$inc:{demoWrites:1}});
+   if(!usage.modifiedCount)return res.status(429).json({message:'Demo write limit reached. Start a new demo or create an account.'});
+  }
   req.sessionId=decoded.jti;req.demoScope=scope;next();
   });
  }catch(e){next(e)}

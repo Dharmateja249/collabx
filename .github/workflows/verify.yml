@@ -48,6 +48,20 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+      - name: Private demo isolation integration
+        timeout-minutes: 3
+        working-directory: backend
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/collabx_demo_ci
+          JWT_SECRET: ci-only-secret-not-for-production
+          PORT: '6053'
+          NODE_ENV: production
+        run: |
+          node server.js > demo-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat demo-server.log' EXIT
+          curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6053/api/health
+          node tests/demo.js
       - name: Extreme concurrency and adversarial integration
         timeout-minutes: 5
         working-directory: backend
