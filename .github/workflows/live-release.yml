@@ -1,0 +1,28 @@
+name: Verify live CollabX release
+on:
+  push:
+    branches: [release-smoke-77]
+    paths: ['tests/live-release.cjs', '.github/workflows/live-release.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare pinned browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/collabx-browser" --no-save playwright@1.56.1
+          docker pull mcr.microsoft.com/playwright:v1.56.1-noble
+      - name: Live browser and bounded API verification
+        run: docker run --rm --init --ipc=host --network host -e NODE_PATH=/runner/node_modules -v "$PWD:/workspace" -v "$RUNNER_TEMP/collabx-browser:/runner:ro" -w /workspace mcr.microsoft.com/playwright:v1.56.1-noble node tests/live-release.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-profile-evidence
+          path: live-profile.png
+          if-no-files-found: ignore
