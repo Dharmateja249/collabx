@@ -62,44 +62,6 @@ jobs:
           name: extreme-test-report
           path: stress-artifacts/
           if-no-files-found: ignore
-      - name: Install browser test runner
-        run: |
-          npm install --prefix "$RUNNER_TEMP/collabx-browser" --no-save playwright@1.56.1
-          "$RUNNER_TEMP/collabx-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-      - name: Browser end-to-end tests
-        env:
-          MONGO_URI: mongodb://127.0.0.1:27017/collabx_browser_ci
-          JWT_SECRET: ci-only-secret-not-for-production
-          PORT: '6050'
-          NODE_ENV: production
-          SERVE_FRONTEND: 'true'
-          CLIENT_URL: http://localhost:6050
-        run: |
-          (cd backend && exec node server.js) > browser-server.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat browser-server.log' EXIT
-          curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
-          NODE_PATH="$RUNNER_TEMP/collabx-browser/node_modules" node tests/browser.cjs
-      - name: Cross-browser end-to-end tests
-        env:
-          JWT_SECRET: ci-only-secret-not-for-production
-          PORT: '6050'
-          NODE_ENV: production
-          SERVE_FRONTEND: 'true'
-          CLIENT_URL: http://localhost:6050
-        run: |
-          for engine in firefox webkit; do
-            export MONGO_URI="mongodb://127.0.0.1:27017/collabx_browser_ci_$engine"
-            (cd backend && exec node server.js) > "browser-$engine.log" 2>&1 &
-            pid=$!
-            trap 'kill "$pid" 2>/dev/null || true; cat "browser-$engine.log"' EXIT
-            curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
-            BROWSER_ENGINE="$engine" NODE_PATH="$RUNNER_TEMP/collabx-browser/node_modules" node tests/browser.cjs
-            kill "$pid" 2>/dev/null || true
-            wait "$pid" 2>/dev/null || true
-            cat "browser-$engine.log"
-            trap - EXIT
-          done
       - name: Container build smoke test
         run: docker build -t collabx-ci .
       - name: Production container runtime verification
@@ -112,12 +74,6 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:6052/api/auth/me)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:6052/api/unknown)" = 404
           echo "Production container runtime passed: non-root, database health, SPA routing, authorization."
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: browser-evidence
-          path: browser-artifacts/
-          if-no-files-found: ignore
       - name: Dependency audit reports
         if: always()
         run: |
@@ -141,3 +97,56 @@ jobs:
             audit-reports/
             frontend/package-lock.json
             backend/package-lock.json
+
+  browser:
+    name: Browser E2E (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies and build
+        run: |
+          (cd backend && npm ci)
+          (cd frontend && npm ci && npm run build)
+      - name: Prepare pinned Playwright runner
+        timeout-minutes: 8
+        run: |
+          npm install --prefix "$RUNNER_TEMP/collabx-browser" --no-save playwright@1.56.1
+          docker pull mcr.microsoft.com/playwright:v1.56.1-noble
+      - name: Browser end-to-end tests
+        timeout-minutes: 5
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/collabx_browser_ci
+          JWT_SECRET: ci-only-secret-not-for-production
+          PORT: '6050'
+          NODE_ENV: production
+          SERVE_FRONTEND: 'true'
+          CLIENT_URL: http://localhost:6050
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: |
+          (cd backend && exec node server.js) > browser-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat browser-server.log' EXIT
+          curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://localhost:6050/api/health
+          mkdir -p browser-artifacts
+          docker run --rm --init --ipc=host --network host -e BROWSER_ENGINE -e NODE_PATH=/runner/node_modules -v "$PWD:/workspace" -v "$RUNNER_TEMP/collabx-browser:/runner:ro" -w /workspace mcr.microsoft.com/playwright:v1.56.1-noble node tests/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence-${{ matrix.engine }}
+          path: |
+            browser-artifacts/
+            browser-server.log
+          if-no-files-found: ignore
