@@ -52,7 +52,7 @@ export default function Layout(){
   </aside>
   <div ref={contentRef} className="app-content cx-content">
    <header className="cx-topbar"><button className="mobile-menu cx-icon-button" aria-label="Toggle navigation" aria-controls="app-navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><Icon name="menu"/></button><div className="cx-breadcrumb"><span>{current.group}</span><Icon name="chevron" size={14}/><strong>{current.label}</strong></div><div className="cx-top-actions"><button className="cx-search-trigger" onClick={()=>setPalette(true)} aria-label="Open quick navigation"><Icon name="search" size={18}/><span>Search anything</span><kbd>Ctrl K</kbd></button><button className="cx-icon-button" onClick={()=>setDark(v=>!v)} aria-label="Toggle color theme" title={dark?'Light mode':'Dark mode'}><Icon name={dark?'sun':'moon'}/></button><NotificationBell/>{user&&<NavLink to="/portfolio" className="cx-top-profile" aria-label="Your portfolio"><Avatar name={user.name} size="sm"/></NavLink>}</div></header>
-   <main id="main-content" className="app-main cx-main" tabIndex={-1}><Outlet/></main>
+   <main id="main-content" className="app-main cx-main" tabIndex={-1}>{user?.isDemo&&<div className="cx-demo-banner" role="status"><Icon name="spark" size={18}/><span><strong>Private demo workspace</strong> — Fictional data. Changes expire after one hour.</span><button className="btn-secondary" onClick={signOut} disabled={signingOut}>Exit demo</button></div>}<Outlet/></main>
   </div>{palette&&<CommandPalette close={()=>setPalette(false)} navigate={navigate}/>}
  </div>
 }

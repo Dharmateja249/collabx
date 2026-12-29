@@ -33,6 +33,15 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
+  const startDemo = async () => {
+    const res = await api.post('/auth/demo', {}, {timeout:60000});
+    const {token,...userData}=res.data;
+    localStorage.setItem('collabx_token',token);
+    api.defaults.headers.common['Authorization']=`Bearer ${token}`;
+    setSessionError('');setUser(userData);
+    return userData;
+  };
+
   const register = async (name, email, password, college) => {
     const res = await api.post('/auth/register', { name, email, password, college });
     const { token, ...userData } = res.data;
@@ -52,7 +61,7 @@ export const AuthProvider = ({ children }) => {
   const updateUser = (data) => setUser(prev => ({ ...prev, ...data }));
 
   return (
-    <AuthContext.Provider value={{ user, loading, sessionError, restoreSession, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, sessionError, restoreSession, login, startDemo, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
