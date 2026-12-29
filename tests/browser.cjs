@@ -135,6 +135,8 @@ async function api(path,method='GET',body,token,expected=200){
   for(const [route,heading] of [['recommend','Smart Matchmaking'],['ai-team','Smart Matchmaking'],['skill-gap','Smart Matchmaking'],['portfolio','Portfolio'],['tasks','Project Workspace']]){
     await page.goto(origin+'/'+route);await page.getByRole('heading',{name:heading,exact:true}).waitFor();
   }
+  await page.getByText('Shared browser task',{exact:true}).waitFor();
+  await page.waitForLoadState('networkidle');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link').count(),7);
   await peer.getByRole('button',{name:'Toggle navigation'}).click();
   await peer.getByRole('button',{name:/Sign out/}).click();await peer.waitForURL('**/login');
@@ -157,6 +159,8 @@ async function api(path,method='GET',body,token,expected=200){
   console.log(engine+' FULL TEAMMATE PROFILE BROWSER PASS');
   await peer.goto(origin+'/workspace');await peer.getByText('Prepare demo presentation',{exact:true}).waitFor();
   await peer.reload();await peer.getByText('Private demo workspace',{exact:true}).waitFor();
+  await peer.getByText('Prepare demo presentation',{exact:true}).waitFor();
+  await peer.waitForLoadState('networkidle');
   await peer.getByRole('button',{name:'Exit demo'}).click();await peer.waitForURL('**/login');
   console.log(engine+' PRIVATE DEMO BROWSER PASS');
   assert.deepEqual(errors,[]);
